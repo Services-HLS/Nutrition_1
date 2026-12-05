@@ -55,9 +55,42 @@ body,
 .MuiTableContainer-root {
   width: 100%;
   max-width: 100%;
-  overflow-x: auto;
+  overflow-x: auto !important;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   border-radius: 12px;
+  overscroll-behavior-x: contain;
+}
+
+/* Keep table columns readable on mobile: scroll sideways instead of crushing text */
+.MuiTable-root {
+  width: max-content !important;
+  min-width: 100%;
+  table-layout: auto !important;
+  border-collapse: separate;
+}
+
+.MuiTableCell-root {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  vertical-align: middle;
+}
+
+.MuiTableCell-root .MuiTypography-root,
+.MuiTableCell-root .MuiChip-label,
+.MuiTableCell-root .MuiButton-root {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  white-space: nowrap !important;
+}
+
+.MuiTableCell-root.gi-cell-wrap,
+.MuiTableCell-root.gi-cell-wrap .MuiTypography-root {
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  max-width: 240px;
 }
 
 /* Mobile helpers */

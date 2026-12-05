@@ -146,8 +146,10 @@ const theme = createTheme({
           borderBottom: `1px solid ${BORDER}`,
           padding: '10px 12px',
           fontSize: '0.825rem',
-          overflowWrap: 'anywhere',
-          wordBreak: 'break-word',
+          whiteSpace: 'nowrap',
+          overflowWrap: 'normal',
+          wordBreak: 'normal',
+          verticalAlign: 'middle',
         },
         head: {
           color: '#fff',
@@ -158,6 +160,15 @@ const theme = createTheme({
         body: {
           backgroundColor: '#fff',
           color: TEXT,
+        },
+      },
+    },
+    MuiTable: {
+      styleOverrides: {
+        root: {
+          width: 'max-content',
+          minWidth: '100%',
+          tableLayout: 'auto',
         },
       },
     },
@@ -176,6 +187,8 @@ const theme = createTheme({
           border: `1px solid ${BORDER}`,
           backgroundColor: '#fff',
           overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          maxWidth: '100%',
         },
       },
     },

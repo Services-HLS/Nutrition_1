@@ -140,11 +140,10 @@ export default function Approvals() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No approvals in this status.</Alert>
       ) : (
-        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 780 }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto', maxWidth: '100%' }}>
+          <Table size="small" sx={{ minWidth: 920 }}>
             <TableHead>
               <TableRow>
-                <TableCell>ID</TableCell>
                 <TableCell>Item</TableCell>
                 <TableCell>Type</TableCell>
                 <TableCell>Proposed by</TableCell>
@@ -158,10 +157,10 @@ export default function Approvals() {
               {filtered.map((a) => (
                 <TableRow key={a.approvalId} hover>
                   <TableCell>
-                    <Typography variant="body2" fontWeight={600}>
+                    <Typography variant="body2" fontWeight={600} component="div">
                       {a.payload?.name || '—'}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="text.secondary" component="div">
                       {a.payload?.code}
                       {a.payload?.recipeId ? ` · ${a.payload.recipeId}` : ''}
                     </Typography>
@@ -190,12 +189,12 @@ export default function Approvals() {
                       }
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="gi-cell-wrap">
                     {a.requestChangesNote || a.reason || a.notes || '—'}
                   </TableCell>
                   <TableCell align="right">
                     {a.status === 'pending' || a.status === 'changes_requested' ? (
-                      <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap">
+                      <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="nowrap">
                         <Button
                           size="small"
                           variant="contained"
