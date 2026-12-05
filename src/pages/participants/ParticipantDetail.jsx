@@ -183,8 +183,8 @@ export default function ParticipantDetail() {
         mb={3}
       >
         <Box>
-          <Stack direction="row" spacing={1} alignItems="center">
-            <Typography variant="h4" component="h1">
+          <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Typography variant="h4" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               {participant.name}
             </Typography>
             <Chip
@@ -228,11 +228,18 @@ export default function ParticipantDetail() {
             </Alert>
           )}
         </Box>
-        <Stack direction="row" spacing={1}>
+        <Stack
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          flexWrap="wrap"
+          useFlexGap
+          sx={{ width: { xs: '100%', md: 'auto' } }}
+        >
           <Button
             variant="outlined"
             component={RouterLink}
             to={`/recalls?participantId=${participant.participantId}`}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Open recalls
           </Button>
@@ -240,6 +247,7 @@ export default function ParticipantDetail() {
             variant="contained"
             component={RouterLink}
             to={`/reports?participantId=${participant.participantId}&projectId=${participant.projectId}`}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Nutrient report
           </Button>
@@ -255,7 +263,7 @@ export default function ParticipantDetail() {
             Sample RDA profiles for demonstration. Pregnant/lactating status is stored for display;
             profile selection currently uses age/sex keys.
           </Alert>
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 520 }}>
               <TableHead>
                 <TableRow>
@@ -298,7 +306,7 @@ export default function ParticipantDetail() {
           {recalls.length === 0 ? (
             <Alert severity="info">No recalls recorded for this participant.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 520 }}>
                 <TableHead>
                   <TableRow>
@@ -347,7 +355,7 @@ export default function ParticipantDetail() {
           {entrySummary.length === 0 ? (
             <Alert severity="info">No food entries yet.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 480 }}>
                 <TableHead>
                   <TableRow>
@@ -385,7 +393,7 @@ export default function ParticipantDetail() {
                   {calc.missingNutrientCodes.length > 8 ? '…' : ''}
                 </Alert>
               )}
-              <TableContainer sx={{ overflowX: 'auto' }}>
+              <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
                 <Table size="small" sx={{ minWidth: 480 }}>
                   <TableHead>
                     <TableRow>

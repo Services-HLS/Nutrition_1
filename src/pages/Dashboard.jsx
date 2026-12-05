@@ -179,24 +179,43 @@ export default function Dashboard() {
           {' · '}Ref {stats?.referenceVersion || '—'}
         </Typography>
 
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2.5 }}>
+        <Box
+          sx={{
+            mb: 2.5,
+            width: '100%',
+            minWidth: 0,
+            display: 'grid',
+            gap: 1,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              md: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
           {actions.map((a) => {
             const Icon = a.icon;
             return (
-              <button
+              <Box
                 key={a.path}
+                component="button"
                 type="button"
                 className="gi-quick-chip"
                 onClick={() => navigate(a.path)}
+                sx={{
+                  width: '100%',
+                  maxWidth: '100%',
+                  boxSizing: 'border-box',
+                }}
               >
                 <span className="gi-quick-icon">
                   <Icon sx={{ fontSize: 16 }} />
                 </span>
                 {a.label}
-              </button>
+              </Box>
             );
           })}
-        </Stack>
+        </Box>
 
         <Typography variant="subtitle2" color="primary.dark" sx={{ mb: 1, fontWeight: 700 }}>
           Your responsibilities
@@ -286,9 +305,9 @@ export default function Dashboard() {
         </Grid>
       </Grid>
 
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid size={{ xs: 12, md: 7 }}>
-          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, height: { xs: 'auto', md: 340 }, minWidth: 0 }}>
+      <Grid container spacing={2} sx={{ mb: 3, width: '100%', minWidth: 0 }}>
+        <Grid size={{ xs: 12, md: 7 }} sx={{ minWidth: 0, maxWidth: '100%' }}>
+          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, height: { xs: 'auto', md: 340 }, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
             <Typography variant="h6" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
               Average nutrient density (per 100 g)
             </Typography>

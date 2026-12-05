@@ -9,7 +9,9 @@ import {
   StepLabel,
   Stepper,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -124,6 +126,8 @@ function ChoiceCard({ selected, title, description, icon: Icon, onClick, accent 
 
 export default function EvaluationHub() {
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isXs = useMediaQuery(theme.breakpoints.down('sm'));
   const [activeStep, setActiveStep] = useState(0);
   const [purposeId, setPurposeId] = useState('');
   const [modeId, setModeId] = useState('');
@@ -175,7 +179,8 @@ export default function EvaluationHub() {
         >
           <Stepper
             activeStep={activeStep}
-            alternativeLabel
+            orientation={isXs ? 'vertical' : 'horizontal'}
+            alternativeLabel={!isXs}
             sx={{
               '& .MuiStepConnector-line': {
                 borderColor: 'divider',
@@ -394,10 +399,12 @@ export default function EvaluationHub() {
         )}
 
         <Stack
-          direction="row"
+          direction={{ xs: 'column-reverse', sm: 'row' }}
           justifyContent="space-between"
-          alignItems="center"
+          alignItems={{ xs: 'stretch', sm: 'center' }}
           spacing={1.5}
+          flexWrap="wrap"
+          useFlexGap
           sx={{
             mt: 3,
             pt: 2,
@@ -410,6 +417,7 @@ export default function EvaluationHub() {
             disabled={activeStep === 0}
             variant="outlined"
             onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Back
           </Button>
@@ -420,7 +428,7 @@ export default function EvaluationHub() {
               endIcon={<ArrowForwardIcon />}
               disabled={!canNext}
               onClick={() => setActiveStep((s) => Math.min(2, s + 1))}
-              sx={{ minWidth: 120 }}
+              sx={{ minWidth: { xs: 0, sm: 120 }, width: { xs: '100%', sm: 'auto' } }}
             >
               Next
             </Button>
@@ -429,7 +437,7 @@ export default function EvaluationHub() {
               size="small"
               color="secondary"
               label="Step 3 of 3"
-              sx={{ fontWeight: 650 }}
+              sx={{ fontWeight: 650, alignSelf: { xs: 'center', sm: 'auto' } }}
             />
           )}
         </Stack>

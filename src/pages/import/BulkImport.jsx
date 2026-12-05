@@ -293,7 +293,14 @@ export default function BulkImport() {
         Upload CSV/XLSX, map source columns to canonical fields, validate, then import into local storage.
       </Typography>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={3}>
+      <Stack
+        className="gi-toolbar"
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={3}
+        flexWrap="wrap"
+        useFlexGap
+      >
         <Button
           variant="outlined"
           startIcon={<DownloadIcon />}
@@ -301,10 +308,16 @@ export default function BulkImport() {
             getSampleImportTemplate();
             enqueueSnackbar('Sample template downloaded', { variant: 'success' });
           }}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}
         >
           Download sample template
         </Button>
-        <Button variant="contained" component="label" startIcon={<CloudUploadIcon />}>
+        <Button
+          variant="contained"
+          component="label"
+          startIcon={<CloudUploadIcon />}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}
+        >
           Select CSV / XLSX
           <input
             type="file"
@@ -314,7 +327,9 @@ export default function BulkImport() {
           />
         </Button>
         {step !== 'upload' && (
-          <Button onClick={resetAll}>Reset</Button>
+          <Button onClick={resetAll} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+            Reset
+          </Button>
         )}
       </Stack>
 
@@ -329,7 +344,7 @@ export default function BulkImport() {
           <Typography variant="body2" color="text.secondary" mb={2}>
             Map each required field to a column from your file. Auto-mapping is applied where headers match.
           </Typography>
-          <TableContainer>
+          <TableContainer className="table-scroll">
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -367,8 +382,18 @@ export default function BulkImport() {
               </TableBody>
             </Table>
           </TableContainer>
-          <Stack direction="row" spacing={1} mt={2}>
-            <Button variant="contained" onClick={runValidation} disabled={!requiredMapped}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            mt={2}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
+            <Button
+              variant="contained"
+              onClick={runValidation}
+              disabled={!requiredMapped}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Validate mapped rows
             </Button>
           </Stack>
@@ -380,7 +405,7 @@ export default function BulkImport() {
           <Typography variant="h6" mb={1}>
             Validation errors ({allErrors.length})
           </Typography>
-          <TableContainer sx={{ overflowX: 'auto', maxHeight: 280 }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto', maxHeight: 280 }}>
             <Table size="small" stickyHeader sx={{ minWidth: 480 }}>
               <TableHead>
                 <TableRow>
@@ -413,14 +438,27 @@ export default function BulkImport() {
             mb={1}
           >
             <Typography variant="h6">Preview valid rows ({validRows.length})</Typography>
-            <Stack direction="row" spacing={1}>
-              <Button onClick={() => setStep('map')}>Back to mapping</Button>
-              <Button variant="contained" onClick={confirmImport} disabled={importing}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              flexWrap="wrap"
+              useFlexGap
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
+              <Button onClick={() => setStep('map')} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                Back to mapping
+              </Button>
+              <Button
+                variant="contained"
+                onClick={confirmImport}
+                disabled={importing}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
+              >
                 {importing ? 'Importing…' : 'Confirm import'}
               </Button>
             </Stack>
           </Stack>
-          <TableContainer sx={{ overflowX: 'auto', maxHeight: 360 }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto', maxHeight: 360 }}>
             <Table size="small" stickyHeader sx={{ minWidth: 800 }}>
               <TableHead>
                 <TableRow>

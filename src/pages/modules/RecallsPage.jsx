@@ -56,7 +56,7 @@ export function RecallDetailPage() {
           </Button>
         }
       />
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
         <StatusChip value={recall.status} />
         <Chip size="small" label={`${entries.length} food entries`} variant="outlined" />
       </Stack>

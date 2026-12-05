@@ -173,6 +173,7 @@ export default function Settings() {
             startIcon={<SaveIcon />}
             onClick={handleSave}
             disabled={saving}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Save settings
           </Button>
@@ -210,7 +211,12 @@ export default function Settings() {
         </Box>
 
         <Box>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center" mb={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            mb={1}
+          >
             <Typography variant="h6">Sample RDA recommendations</Typography>
             <TextField
               select
@@ -219,7 +225,7 @@ export default function Settings() {
               value={profile}
               onChange={(e) => setProfile(e.target.value)}
               SelectProps={{ native: true }}
-              sx={{ minWidth: 160 }}
+              sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
             >
               <option value="adultFemale">Adult female</option>
               <option value="adultMale">Adult male</option>
@@ -229,7 +235,7 @@ export default function Settings() {
           <Typography variant="caption" color="text.secondary" display="block" mb={1}>
             {settings.dietaryRecommendations?.disclaimer}
           </Typography>
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 400 }}>
               <TableHead>
                 <TableRow>
@@ -288,7 +294,7 @@ export default function Settings() {
               minRows={2}
             />
           </Stack>
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 400 }}>
               <TableHead>
                 <TableRow>

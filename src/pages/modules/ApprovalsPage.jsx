@@ -44,7 +44,13 @@ export default function ApprovalsPage() {
           label: 'Actions',
           render: (r) =>
             r.status === 'pending' ? (
-              <Stack direction="row" spacing={1} onClick={(e) => e.stopPropagation()}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1}
+                flexWrap="wrap"
+                useFlexGap
+                onClick={(e) => e.stopPropagation()}
+              >
                 <Button size="small" variant="contained" color="success" onClick={(e) => handleApprove(e, r.approvalId)}>
                   Approve
                 </Button>

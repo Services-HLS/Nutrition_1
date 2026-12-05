@@ -23,6 +23,7 @@ export default function DietCalPanel({
             display: 'flex',
             alignItems: 'center',
             gap: 1,
+            flexWrap: 'wrap',
             cursor: collapsible ? 'pointer' : 'default',
             userSelect: collapsible ? 'none' : 'auto',
           }}
@@ -40,8 +41,23 @@ export default function DietCalPanel({
               : undefined
           }
         >
-          <Box sx={{ flex: 1, minWidth: 0 }}>{title}</Box>
-          {actions}
+          <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>{title}</Box>
+          {actions ? (
+            <Box
+              className="gi-panel-actions"
+              onClick={(e) => e.stopPropagation()}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                flexWrap: 'wrap',
+                flex: { xs: '1 1 100%', sm: '0 1 auto' },
+                minWidth: 0,
+              }}
+            >
+              {actions}
+            </Box>
+          ) : null}
           {collapsible && (
             <IconButton
               size="small"
@@ -53,6 +69,7 @@ export default function DietCalPanel({
               sx={{
                 color: '#fff',
                 p: 0.35,
+                ml: 'auto',
                 '&:hover': { bgcolor: 'rgba(255,255,255,0.16)', color: '#fff' },
               }}
             >

@@ -158,25 +158,45 @@ export default function FoodListDetail() {
 
   return (
     <Box>
-      <Stack direction="row" spacing={1} alignItems="center" mb={2}>
-        <IconButton onClick={() => navigate('/food-lists')}>
-          <ArrowBackIcon />
-        </IconButton>
-        <Box flex={1}>
-          <Typography variant="h4" component="h1">
-            {list.name}
-          </Typography>
-          <Stack direction="row" spacing={1} mt={0.5}>
-            <Chip size="small" label={list.type} />
-            <Chip size="small" label={list.status} color="primary" variant="outlined" />
-          </Stack>
-        </Box>
+      <Stack
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={1}
+        alignItems={{ xs: 'stretch', sm: 'center' }}
+        mb={2}
+      >
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0, flex: 1 }}>
+          <IconButton onClick={() => navigate('/food-lists')}>
+            <ArrowBackIcon />
+          </IconButton>
+          <Box flex={1} minWidth={0}>
+            <Typography variant="h4" component="h1">
+              {list.name}
+            </Typography>
+            <Stack direction="row" spacing={1} mt={0.5} flexWrap="wrap" useFlexGap>
+              <Chip size="small" label={list.type} />
+              <Chip size="small" label={list.status} color="primary" variant="outlined" />
+            </Stack>
+          </Box>
+        </Stack>
         {canManage && (
-          <Stack direction="row" spacing={1}>
-            <Button size="small" onClick={() => setStatus('in_progress')}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
+            <Button
+              size="small"
+              onClick={() => setStatus('in_progress')}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Mark in progress
             </Button>
-            <Button size="small" variant="contained" onClick={() => setStatus('published')}>
+            <Button
+              size="small"
+              variant="contained"
+              onClick={() => setStatus('published')}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Publish list
             </Button>
           </Stack>
@@ -191,9 +211,14 @@ export default function FoodListDetail() {
 
       {canManage && (
         <DietCalPanel title="Add food" sx={{ mb: 2 }}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems="flex-start">
+          <Stack
+            className="gi-toolbar"
+            direction={{ xs: 'column', md: 'row' }}
+            spacing={1.5}
+            alignItems={{ xs: 'stretch', md: 'flex-start' }}
+          >
             <Autocomplete
-              sx={{ minWidth: 260, flex: 1 }}
+              sx={{ minWidth: { xs: 0, sm: 260 }, width: { xs: '100%', md: 'auto' }, flex: 1 }}
               options={foods}
               getOptionLabel={(o) => o.name || ''}
               value={food}
@@ -206,9 +231,9 @@ export default function FoodListDetail() {
               type="number"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
-              sx={{ width: 110 }}
+              sx={{ width: { xs: '100%', sm: 110 }, minWidth: { xs: 0, sm: 110 } }}
             />
-            <FormControl size="small" sx={{ minWidth: 140 }}>
+            <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' } }}>
               <InputLabel>Unit</InputLabel>
               <Select label="Unit" value={unitId} onChange={(e) => setUnitId(e.target.value)}>
                 {QUANTITY_UNITS.map((u) => (
@@ -223,9 +248,14 @@ export default function FoodListDetail() {
               label="Notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              sx={{ minWidth: 140 }}
+              sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' }, flex: { md: 1 } }}
             />
-            <Button variant="contained" onClick={addItem} disabled={saving}>
+            <Button
+              variant="contained"
+              onClick={addItem}
+              disabled={saving}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Add
             </Button>
           </Stack>
@@ -233,7 +263,7 @@ export default function FoodListDetail() {
       )}
 
       <DietCalPanel title="List items" sx={{ mb: 2 }}>
-        <TableContainer>
+        <TableContainer className="table-scroll">
           <Table size="small">
             <TableHead>
               <TableRow>

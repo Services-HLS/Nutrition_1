@@ -132,14 +132,14 @@ export default function Login() {
       <Box
         sx={{
           flex: { md: '1.05 1 0' },
-          px: { xs: 3, md: 6 },
-          py: { xs: 4, md: 6 },
+          px: { xs: 2.5, sm: 3, md: 6 },
+          py: { xs: 3.5, sm: 4, md: 6 },
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
           position: 'relative',
           overflow: 'hidden',
-          minHeight: { xs: 260, md: '100vh' },
+          minHeight: { xs: 240, md: '100vh' },
           background: 'linear-gradient(160deg, #26153B 0%, #422467 48%, #6F2789 100%)',
           color: '#fff',
         }}
@@ -309,7 +309,8 @@ export default function Login() {
                       onClick={() => fillDemo(acct.email)}
                       sx={{
                         display: 'flex',
-                        alignItems: 'center',
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        alignItems: { xs: 'stretch', sm: 'center' },
                         gap: 1.25,
                         width: '100%',
                         textAlign: 'left',
@@ -323,24 +324,33 @@ export default function Login() {
                         fontFamily: 'inherit',
                       }}
                     >
-                      <span className="gi-account-icon">
-                        <Icon sx={{ fontSize: 20 }} />
-                      </span>
-                      <Box sx={{ minWidth: 0, flex: 1 }}>
-                        <Typography sx={{ fontWeight: 800, fontSize: '0.88rem' }}>{acct.name}</Typography>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          {acct.roleTitle}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          {acct.email}
-                        </Typography>
-                        <Typography variant="caption" sx={{ color: 'secondary.dark', fontWeight: 650 }}>
-                          {acct.description}
-                        </Typography>
-                      </Box>
+                      <Stack
+                        direction="row"
+                        spacing={1.25}
+                        alignItems="center"
+                        sx={{ minWidth: 0, flex: 1 }}
+                      >
+                        <span className="gi-account-icon">
+                          <Icon sx={{ fontSize: 20 }} />
+                        </span>
+                        <Box sx={{ minWidth: 0, flex: 1 }}>
+                          <Typography sx={{ fontWeight: 800, fontSize: '0.88rem' }}>{acct.name}</Typography>
+                          <Typography variant="caption" color="text.secondary" display="block">
+                            {acct.roleTitle}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
+                            {acct.email}
+                          </Typography>
+                          <Typography variant="caption" sx={{ color: 'secondary.dark', fontWeight: 650 }}>
+                            {acct.description}
+                          </Typography>
+                        </Box>
+                      </Stack>
                       <Box
                         sx={{
                           flexShrink: 0,
+                          alignSelf: { xs: 'flex-start', sm: 'center' },
+                          ml: { xs: 5.5, sm: 0 },
                           px: 1.1,
                           py: 0.4,
                           borderRadius: 999,

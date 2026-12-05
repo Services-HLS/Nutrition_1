@@ -127,8 +127,16 @@ export default function Notifications() {
             Approvals, reference updates, and system messages
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}
+        >
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel>Filter</InputLabel>
             <Select
               label="Filter"
@@ -145,6 +153,7 @@ export default function Notifications() {
             startIcon={<DoneAllIcon />}
             onClick={markAllRead}
             disabled={busy || !notifications.some((n) => !n.read)}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Mark all read
           </Button>
@@ -156,7 +165,7 @@ export default function Notifications() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No notifications to show.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead>
               <TableRow>

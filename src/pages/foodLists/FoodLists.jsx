@@ -114,8 +114,16 @@ export default function FoodLists() {
             Curated lists for market-basket, FFQ, and menu evaluation (BRD food-list workflow)
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1}>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}
+        >
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel>Project</InputLabel>
             <Select
               label="Project"
@@ -131,7 +139,12 @@ export default function FoodLists() {
             </Select>
           </FormControl>
           {canManage && (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => setOpen(true)}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               New list
             </Button>
           )}
@@ -139,7 +152,7 @@ export default function FoodLists() {
       </Stack>
 
       <DietCalPanel title="Lists">
-        <TableContainer>
+        <TableContainer className="table-scroll">
           <Table size="small">
             <TableHead>
               <TableRow>

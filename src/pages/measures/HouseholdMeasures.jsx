@@ -189,7 +189,11 @@ export default function HouseholdMeasures() {
       </DietCalPanel>
 
       <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+        >
           <TextField
             size="small"
             fullWidth
@@ -199,8 +203,12 @@ export default function HouseholdMeasures() {
               setSearch(e.target.value);
               setPage(0);
             }}
+            sx={{ minWidth: { xs: 0, sm: 220 }, flex: 1 }}
           />
-          <FormControl size="small" sx={{ minWidth: 240 }}>
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 240 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="food-filter">Food</InputLabel>
             <Select
               labelId="food-filter"
@@ -224,7 +232,7 @@ export default function HouseholdMeasures() {
         </Stack>
       </Paper>
 
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer className="table-scroll" component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>

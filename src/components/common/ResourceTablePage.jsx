@@ -61,7 +61,7 @@ export default function ResourceTablePage({
           placeholder="Search…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          sx={{ mb: 2, maxWidth: { xs: '100%', sm: 360 } }}
+          sx={{ mb: 2, width: '100%', maxWidth: { xs: '100%', sm: 360 }, minWidth: 0 }}
           fullWidth
         />
         {filtered.length === 0 ? (

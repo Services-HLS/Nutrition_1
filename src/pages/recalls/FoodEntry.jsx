@@ -518,9 +518,20 @@ export default function FoodEntry() {
         title="Add / Edit Food Intake"
         sx={{ mb: 2 }}
         actions={
-          <Stack direction="row" spacing={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            flexWrap="wrap"
+            useFlexGap
+            className="gi-panel-actions"
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             {recallId && (
-              <Button size="small" onClick={() => navigate(`/recalls/${recallId}`)} sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)' }}>
+              <Button
+                size="small"
+                onClick={() => navigate(`/recalls/${recallId}`)}
+                sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)', width: { xs: '100%', sm: 'auto' } }}
+              >
                 View detail
               </Button>
             )}
@@ -530,7 +541,7 @@ export default function FoodEntry() {
                 startIcon={<SaveIcon />}
                 disabled={saving || entries.length === 0 || !minMealsMet}
                 onClick={handleMarkComplete}
-                sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)' }}
+                sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)', width: { xs: '100%', sm: 'auto' } }}
                 title={!minMealsMet ? 'Need at least 2 distinct meals' : undefined}
               >
                 Mark complete
@@ -627,7 +638,7 @@ export default function FoodEntry() {
                   size="small"
                   type="number"
                   label="Seq"
-                  sx={{ width: { sm: 90 } }}
+                  sx={{ width: { xs: '100%', sm: 90 }, minWidth: { xs: 0, sm: 90 } }}
                   value={sequence}
                   onChange={(e) => setSequence(e.target.value)}
                 />
@@ -672,7 +683,7 @@ export default function FoodEntry() {
                   color="error"
                   disabled={!recallId || mode !== 'edit'}
                   onClick={() => recallId && navigate(`/recalls/${recallId}`)}
-                  sx={{ whiteSpace: 'nowrap' }}
+                  sx={{ whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' } }}
                 >
                   Open Record
                 </Button>
@@ -821,7 +832,7 @@ export default function FoodEntry() {
                   size="small"
                   type="number"
                   label="No. Of Times"
-                  sx={{ width: { sm: 120 } }}
+                  sx={{ width: { xs: '100%', sm: 120 }, minWidth: { xs: 0, sm: 120 } }}
                   value={draft.quantity}
                   onChange={(e) => {
                     const quantity = e.target.value;
@@ -834,7 +845,12 @@ export default function FoodEntry() {
             ) : null}
 
             {draft.measureMode === 'grams' && (
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={1.5}>
+              <Stack
+                className="gi-toolbar"
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1.5}
+                mb={1.5}
+              >
                 <TextField
                   size="small"
                   type="number"
@@ -842,9 +858,16 @@ export default function FoodEntry() {
                   value={draft.quantity}
                   onChange={(e) => applyQuantityUnit(e.target.value, draft.unitId, draft.foodId)}
                   inputProps={{ min: 0, step: 0.1 }}
-                  sx={{ maxWidth: 140 }}
+                  sx={{
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: 0, sm: 120 },
+                    maxWidth: { sm: 140 },
+                  }}
                 />
-                <FormControl size="small" sx={{ minWidth: 160 }}>
+                <FormControl
+                  size="small"
+                  sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+                >
                   <Select
                     value={draft.unitId || 'g'}
                     onChange={(e) => applyQuantityUnit(draft.quantity, e.target.value, draft.foodId)}
@@ -863,7 +886,11 @@ export default function FoodEntry() {
                   value={draft.grams}
                   onChange={(e) => setDraft((d) => ({ ...d, grams: e.target.value }))}
                   inputProps={{ min: 0, step: 0.00001 }}
-                  sx={{ maxWidth: 180 }}
+                  sx={{
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: 0, sm: 140 },
+                    maxWidth: { sm: 180 },
+                  }}
                 />
               </Stack>
             )}
@@ -873,14 +900,19 @@ export default function FoodEntry() {
                 <Typography variant="subtitle2" gutterBottom>
                   Enter Net Grams of Edible Portion
                 </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" mb={1.5}>
+                <Stack
+                  direction={{ xs: 'column', sm: 'row' }}
+                  spacing={1}
+                  alignItems={{ xs: 'stretch', sm: 'center' }}
+                  mb={1.5}
+                >
                   <TextField
                     size="small"
                     type="number"
                     value={draft.grams}
                     onChange={(e) => setDraft((d) => ({ ...d, grams: e.target.value }))}
                     inputProps={{ min: 0, step: 0.00001 }}
-                    sx={{ maxWidth: 220 }}
+                    sx={{ width: { xs: '100%', sm: 'auto' }, maxWidth: { sm: 220 }, minWidth: { xs: 0 } }}
                   />
                   <Typography variant="body2" color="text.secondary">
                     grams
@@ -926,17 +958,28 @@ export default function FoodEntry() {
               </Alert>
             )}
 
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              flexWrap="wrap"
+              useFlexGap
+            >
               <Button
                 variant="contained"
                 startIcon={<AddCircleOutlinedIcon />}
                 onClick={handleAddOrUpdate}
                 disabled={saving || !canEnter}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 {editingEntryId ? 'Update entry' : 'Add to List'}
               </Button>
               {editingEntryId && (
-                <Button onClick={() => resetDraft()} disabled={saving}>
+                <Button
+                  onClick={() => resetDraft()}
+                  disabled={saving}
+                  sx={{ width: { xs: '100%', sm: 'auto' } }}
+                >
                   Cancel edit
                 </Button>
               )}
@@ -977,7 +1020,7 @@ export default function FoodEntry() {
       </DietCalPanel>
 
       <DietCalPanel title="Food items list" sx={{ mb: 2 }}>
-        <TableContainer>
+        <TableContainer className="table-scroll">
           <Table size="small">
             <TableHead>
               <TableRow>

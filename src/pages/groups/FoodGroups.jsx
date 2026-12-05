@@ -92,7 +92,16 @@ export default function FoodGroups() {
   return (
     <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', minWidth: 0 }}>
       <DietCalPanel title="Food Groups" sx={{ mb: 2 }}>
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+        <Box
+          sx={{
+            mb: 2,
+            display: 'grid',
+            gap: 1.25,
+            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            width: '100%',
+            minWidth: 0,
+          }}
+        >
           <ActionTile
             label="Add new Food Group"
             icon={<AddIcon sx={{ fontSize: 28, color: 'primary.main' }} />}
@@ -112,7 +121,7 @@ export default function FoodGroups() {
             disabled={!canManage}
             onClick={() => setMode('edit')}
           />
-        </Stack>
+        </Box>
 
         <TextField
           size="small"

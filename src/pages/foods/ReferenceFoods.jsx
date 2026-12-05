@@ -102,7 +102,16 @@ export default function ReferenceFoods() {
         title={`Food Items · Version ${meta.referenceVersion || '—'}`}
         sx={{ mb: 2 }}
       >
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+        <Box
+          sx={{
+            mb: 2,
+            display: 'grid',
+            gap: 1.25,
+            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            width: '100%',
+            minWidth: 0,
+          }}
+        >
           {canPropose && (
             <ActionTile
               label={canManage ? 'Add Food Item' : 'Propose Food Item'}
@@ -120,9 +129,12 @@ export default function ReferenceFoods() {
             }
             disabled={!pageRows.length}
           />
-        </Stack>
+        </Box>
 
-        <Toolbar sx={{ gap: 2, flexWrap: 'wrap', px: 0, py: 0, mb: 1.5, minHeight: 'auto' }}>
+        <Toolbar
+          className="gi-toolbar"
+          sx={{ gap: 2, flexWrap: 'wrap', px: 0, py: 0, mb: 1.5, minHeight: 'auto' }}
+        >
           <TextField
             size="small"
             placeholder="Search name, code, alias…"
@@ -131,7 +143,8 @@ export default function ReferenceFoods() {
               setSearch(e.target.value);
               setPage(0);
             }}
-            sx={{ minWidth: 220, flex: 1 }}
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 220 }, flex: 1, width: { xs: '100%', sm: 'auto' } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -140,7 +153,11 @@ export default function ReferenceFoods() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="fg-filter">Food group</InputLabel>
             <Select
               labelId="fg-filter"
@@ -159,7 +176,11 @@ export default function ReferenceFoods() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 140 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="st-filter">Status</InputLabel>
             <Select
               labelId="st-filter"
@@ -177,7 +198,10 @@ export default function ReferenceFoods() {
           </FormControl>
         </Toolbar>
 
-        <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+        <TableContainer
+          className="table-scroll"
+          sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>

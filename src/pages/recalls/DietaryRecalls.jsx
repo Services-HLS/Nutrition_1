@@ -23,7 +23,6 @@ import {
   TablePagination,
   TableRow,
   TextField,
-  Toolbar,
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
@@ -174,9 +173,16 @@ export default function DietaryRecalls() {
         }
       />
 
-      <Paper variant="outlined" sx={{ mb: 2 }}>
-        <Toolbar sx={{ gap: 2, flexWrap: 'wrap', py: 1.5 }}>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
+      <Paper variant="outlined" sx={{ mb: 2, p: { xs: 1.5, sm: 2 } }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+        >
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="prj-f">Project</InputLabel>
             <Select
               labelId="prj-f"
@@ -196,7 +202,10 @@ export default function DietaryRecalls() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="part-f">Participant</InputLabel>
             <Select
               labelId="part-f"
@@ -228,6 +237,7 @@ export default function DietaryRecalls() {
               setDateFrom(e.target.value);
               setPage(0);
             }}
+            sx={{ minWidth: { xs: 0, sm: 150 }, width: { xs: '100%', sm: 'auto' } }}
           />
           <TextField
             size="small"
@@ -239,11 +249,12 @@ export default function DietaryRecalls() {
               setDateTo(e.target.value);
               setPage(0);
             }}
+            sx={{ minWidth: { xs: 0, sm: 150 }, width: { xs: '100%', sm: 'auto' } }}
           />
-        </Toolbar>
+        </Stack>
       </Paper>
 
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer className="table-scroll" component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>

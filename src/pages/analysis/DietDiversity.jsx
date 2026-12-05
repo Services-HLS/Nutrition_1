@@ -120,8 +120,16 @@ export default function DietDiversity() {
       />
 
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+        >
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="dd-prj">Project</InputLabel>
             <Select
               labelId="dd-prj"
@@ -140,7 +148,11 @@ export default function DietDiversity() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="dd-part">Participant</InputLabel>
             <Select
               labelId="dd-part"
@@ -158,7 +170,11 @@ export default function DietDiversity() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="dd-rec">Recall</InputLabel>
             <Select
               labelId="dd-rec"
@@ -236,7 +252,7 @@ export default function DietDiversity() {
       <Typography variant="h6" gutterBottom>
         Group checklist
       </Typography>
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer className="table-scroll" component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>

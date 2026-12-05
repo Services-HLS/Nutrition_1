@@ -50,7 +50,7 @@ export function ParticipantDetailPage() {
           { label: participant.name || participant.participantId },
         ]}
       />
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
         <StatusChip value={participant.status} />
         <Chip size="small" label={`${participant.sex || '—'} · ${participant.age ?? '—'} yrs`} variant="outlined" />
         <Chip size="small" label={`${relatedRecalls.length} recalls`} variant="outlined" />

@@ -177,14 +177,27 @@ export default function Recipes() {
           </Typography>
         </Box>
         {canManage && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={openCreate}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             New recipe
           </Button>
         )}
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
-        <FormControl size="small" sx={{ minWidth: 160 }}>
+      <Stack
+        className="gi-toolbar"
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={2}
+      >
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Status</InputLabel>
           <Select
             label="Status"
@@ -196,7 +209,10 @@ export default function Recipes() {
             <MenuItem value="published">Published</MenuItem>
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Project</InputLabel>
           <Select
             label="Project"
@@ -219,7 +235,7 @@ export default function Recipes() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No recipes found.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 680 }}>
             <TableHead>
               <TableRow>

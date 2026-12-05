@@ -157,34 +157,44 @@ export default function FoodBaskets() {
           </Typography>
         </Box>
         {canManage && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={openCreate}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             New basket
           </Button>
         )}
       </Stack>
 
-      <FormControl size="small" sx={{ minWidth: 220, mb: 2 }}>
-        <InputLabel>Project</InputLabel>
-        <Select
-          label="Project"
-          value={projectFilter}
-          onChange={(e) => onFilterChange(e.target.value)}
+      <Stack className="gi-toolbar" direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
         >
-          <MenuItem value="all">All projects</MenuItem>
-          {projects.map((p) => (
-            <MenuItem key={p.id} value={p.id}>
-              {p.name}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+          <InputLabel>Project</InputLabel>
+          <Select
+            label="Project"
+            value={projectFilter}
+            onChange={(e) => onFilterChange(e.target.value)}
+          >
+            <MenuItem value="all">All projects</MenuItem>
+            {projects.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      </Stack>
 
       {loading ? (
         <Alert severity="info">Loading baskets…</Alert>
       ) : filtered.length === 0 ? (
         <Alert severity="info">No food baskets found.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 600 }}>
             <TableHead>
               <TableRow>

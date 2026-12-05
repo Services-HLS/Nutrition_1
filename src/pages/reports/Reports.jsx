@@ -396,8 +396,16 @@ export default function Reports() {
         Nutrient dashboards, food-group summaries, and RDA comparisons
       </Typography>
 
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} mb={2}>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
+      <Stack
+        className="gi-toolbar"
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={2}
+      >
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Project</InputLabel>
           <Select
             label="Project"
@@ -411,7 +419,10 @@ export default function Reports() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 200 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Participant</InputLabel>
           <Select
             label="Participant"
@@ -426,7 +437,10 @@ export default function Reports() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 180 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Recall</InputLabel>
           <Select
             label="Recall"
@@ -440,7 +454,10 @@ export default function Reports() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 160 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>RDA profile</InputLabel>
           <Select
             label="RDA profile"
@@ -479,11 +496,11 @@ export default function Reports() {
           <Alert severity="info">Select a project.</Alert>
         ) : (
           <Stack spacing={2}>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
-              <Alert severity="info" sx={{ flex: 1, minWidth: 180 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap" useFlexGap>
+              <Alert severity="info" sx={{ flex: 1, minWidth: { xs: 0, sm: 180 } }}>
                 Participants: {projectTotals.participantCount}
               </Alert>
-              <Alert severity="info" sx={{ flex: 1, minWidth: 180 }}>
+              <Alert severity="info" sx={{ flex: 1, minWidth: { xs: 0, sm: 180 } }}>
                 Incomplete nutrients: {projectTotals.missingNutrientCodes.length}
               </Alert>
             </Stack>
@@ -511,7 +528,7 @@ export default function Reports() {
             <Typography variant="body2" mb={1}>
               Recall days: {participantTotals.recallCount}
             </Typography>
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 480 }}>
                 <TableHead>
                   <TableRow>
@@ -548,7 +565,7 @@ export default function Reports() {
         {foodWise.length === 0 ? (
           <Alert severity="info">No food entries for the current filters.</Alert>
         ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 480 }}>
               <TableHead>
                 <TableRow>
@@ -605,7 +622,7 @@ export default function Reports() {
                 Incomplete nutrients: {recallSummary.missingNutrientCodes.join(', ')}
               </Alert>
             )}
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 480 }}>
                 <TableHead>
                   <TableRow>
@@ -657,7 +674,7 @@ export default function Reports() {
         <Typography variant="h6" mb={1}>
           Score: {dietDiversity.score} / {dietDiversity.maxScore} ({dietDiversity.percent}%)
         </Typography>
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 480 }}>
             <TableHead>
               <TableRow>
@@ -685,7 +702,7 @@ export default function Reports() {
         {recipeRows.length === 0 ? (
           <Alert severity="info">No recipes for this filter.</Alert>
         ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 520 }}>
               <TableHead>
                 <TableRow>
@@ -718,7 +735,7 @@ export default function Reports() {
         {basketRows.length === 0 ? (
           <Alert severity="info">No baskets for this project.</Alert>
         ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 480 }}>
               <TableHead>
                 <TableRow>
@@ -747,7 +764,7 @@ export default function Reports() {
         {missingData.length === 0 ? (
           <Alert severity="success">No missing nutrient values flagged in foods.</Alert>
         ) : (
-          <TableContainer sx={{ overflowX: 'auto' }}>
+          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 640 }}>
               <TableHead>
                 <TableRow>
@@ -797,7 +814,7 @@ export default function Reports() {
             </BarChart>
           </ResponsiveContainer>
         </Box>
-        <TableContainer sx={{ overflowX: 'auto', maxWidth: '100%' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto', maxWidth: '100%' }}>
           <Table size="small" sx={{ minWidth: 560 }}>
             <TableHead>
               <TableRow>

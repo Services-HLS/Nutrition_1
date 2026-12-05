@@ -214,7 +214,7 @@ export default function RecallDetail() {
       <Typography variant="h6" gutterBottom>
         Day totals
       </Typography>
-      <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
+      <TableContainer className="table-scroll" component={Paper} variant="outlined" sx={{ mb: 3 }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -254,7 +254,7 @@ export default function RecallDetail() {
       <Typography variant="h6" gutterBottom>
         Item-wise nutrient breakdown
       </Typography>
-      <TableContainer component={Paper} variant="outlined" sx={{ mb: 2 }}>
+      <TableContainer className="table-scroll" component={Paper} variant="outlined" sx={{ mb: 2 }}>
         <Table size="small">
           <TableHead>
             <TableRow>

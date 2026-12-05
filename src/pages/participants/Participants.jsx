@@ -217,14 +217,28 @@ export default function Participants() {
           </Typography>
         </Box>
         {canManage && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={openRegister}>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={openRegister}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             Register
           </Button>
         )}
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={2}>
-        <FormControl size="small" sx={{ minWidth: 220 }}>
+      <Stack
+        className="gi-toolbar"
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={2}
+      >
+        <FormControl
+          size="small"
+          fullWidth
+          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Project</InputLabel>
           <Select
             label="Project"
@@ -239,7 +253,11 @@ export default function Participants() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 140 }}>
+        <FormControl
+          size="small"
+          fullWidth
+          sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Status</InputLabel>
           <Select
             label="Status"
@@ -258,7 +276,7 @@ export default function Participants() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No participants match the current filters.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 700 }}>
             <TableHead>
               <TableRow>
@@ -343,7 +361,7 @@ export default function Participants() {
               required
               fullWidth
             />
-            <Stack direction="row" spacing={2}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
                 label="Age"
                 type="number"
@@ -395,7 +413,7 @@ export default function Participants() {
                 </Select>
               </FormControl>
             </Stack>
-            <Stack direction="row" spacing={2}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField
                 label="Height (cm)"
                 type="number"

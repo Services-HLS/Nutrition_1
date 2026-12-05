@@ -92,8 +92,17 @@ export default function WorkQueue() {
       </Stack>
 
       <DietCalPanel title="Open work">
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={2}>
-          <FormControl size="small" sx={{ minWidth: 160 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1.5}
+          mb={2}
+        >
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel>WIP status</InputLabel>
             <Select
               label="WIP status"
@@ -108,7 +117,11 @@ export default function WorkQueue() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 160 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel>Kind</InputLabel>
             <Select
               label="Kind"
@@ -124,7 +137,7 @@ export default function WorkQueue() {
           </FormControl>
         </Stack>
 
-        <TableContainer>
+        <TableContainer className="table-scroll">
           <Table size="small">
             <TableHead>
               <TableRow>

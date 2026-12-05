@@ -151,8 +151,15 @@ export default function ProjectDetail() {
         mb={3}
       >
         <Box>
-          <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
-            <Typography variant="h4" component="h1">
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            flexWrap="wrap"
+            useFlexGap
+            mb={0.5}
+          >
+            <Typography variant="h4" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               {project.name}
             </Typography>
             <Chip
@@ -168,17 +175,43 @@ export default function ProjectDetail() {
             {project.description || 'No description'}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} flexWrap="wrap">
-          <Button component={RouterLink} to={`/participants?projectId=${project.id}`} variant="outlined">
+        <Stack
+          direction="row"
+          spacing={1}
+          flexWrap="wrap"
+          useFlexGap
+          sx={{ width: { xs: '100%', md: 'auto' } }}
+        >
+          <Button
+            component={RouterLink}
+            to={`/participants?projectId=${project.id}`}
+            variant="outlined"
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             Participants
           </Button>
-          <Button component={RouterLink} to={`/recalls?projectId=${project.id}`} variant="outlined">
+          <Button
+            component={RouterLink}
+            to={`/recalls?projectId=${project.id}`}
+            variant="outlined"
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             Recalls
           </Button>
-          <Button component={RouterLink} to={`/baskets?projectId=${project.id}`} variant="outlined">
+          <Button
+            component={RouterLink}
+            to={`/baskets?projectId=${project.id}`}
+            variant="outlined"
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             Baskets
           </Button>
-          <Button component={RouterLink} to={`/reports?projectId=${project.id}`} variant="outlined">
+          <Button
+            component={RouterLink}
+            to={`/reports?projectId=${project.id}`}
+            variant="outlined"
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
             Reports
           </Button>
           {canManage && project.status !== 'archived' && (
@@ -186,6 +219,7 @@ export default function ProjectDetail() {
               color="warning"
               startIcon={<ArchiveIcon />}
               onClick={() => setArchiveOpen(true)}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
               Archive
             </Button>
@@ -195,10 +229,20 @@ export default function ProjectDetail() {
 
       <Stack spacing={3}>
         <Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            spacing={1}
+            mb={1}
+          >
             <Typography variant="h6">Team members</Typography>
             {canManage && (
-              <Button size="small" onClick={() => setTeamDialog(true)}>
+              <Button
+                size="small"
+                onClick={() => setTeamDialog(true)}
+                sx={{ width: { xs: '100%', sm: 'auto' }, alignSelf: { xs: 'stretch', sm: 'auto' } }}
+              >
                 Manage team
               </Button>
             )}
@@ -206,7 +250,7 @@ export default function ProjectDetail() {
           {teamMembers.length === 0 ? (
             <Alert severity="info">No team members assigned.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 480 }}>
                 <TableHead>
                   <TableRow>
@@ -234,7 +278,13 @@ export default function ProjectDetail() {
         </Box>
 
         <Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            spacing={1}
+            mb={1}
+          >
             <Typography variant="h6">
               Participants ({participants.length})
             </Typography>
@@ -242,6 +292,7 @@ export default function ProjectDetail() {
               size="small"
               component={RouterLink}
               to={`/participants?projectId=${project.id}`}
+              sx={{ width: { xs: '100%', sm: 'auto' }, alignSelf: { xs: 'stretch', sm: 'auto' } }}
             >
               View all
             </Button>
@@ -249,7 +300,7 @@ export default function ProjectDetail() {
           {participants.length === 0 ? (
             <Alert severity="info">No participants registered for this project.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 520 }}>
                 <TableHead>
                   <TableRow>

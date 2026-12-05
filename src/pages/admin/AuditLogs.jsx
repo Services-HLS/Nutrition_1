@@ -100,15 +100,24 @@ export default function AuditLogs() {
         Filterable history of create/update/delete and system actions
       </Typography>
 
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} mb={2}>
+      <Stack
+        className="gi-toolbar"
+        direction={{ xs: 'column', sm: 'row' }}
+        spacing={2}
+        mb={2}
+      >
         <TextField
           size="small"
           label="Search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          sx={{ minWidth: 200 }}
+          fullWidth
+          sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', sm: 'auto' }, flex: 1 }}
         />
-        <FormControl size="small" sx={{ minWidth: 160 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Action</InputLabel>
           <Select
             label="Action"
@@ -123,7 +132,10 @@ export default function AuditLogs() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 160 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Entity</InputLabel>
           <Select
             label="Entity"
@@ -138,7 +150,10 @@ export default function AuditLogs() {
             ))}
           </Select>
         </FormControl>
-        <FormControl size="small" sx={{ minWidth: 180 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>User</InputLabel>
           <Select
             label="User"
@@ -160,7 +175,7 @@ export default function AuditLogs() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No audit entries match the filters.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 860 }}>
             <TableHead>
               <TableRow>

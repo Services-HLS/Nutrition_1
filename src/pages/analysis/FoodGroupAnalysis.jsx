@@ -101,8 +101,16 @@ export default function FoodGroupAnalysis() {
       />
 
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+        >
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="fg-prj">Project</InputLabel>
             <Select
               labelId="fg-prj"
@@ -121,7 +129,11 @@ export default function FoodGroupAnalysis() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="fg-part">Participant</InputLabel>
             <Select
               labelId="fg-part"
@@ -140,7 +152,11 @@ export default function FoodGroupAnalysis() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="fg-rec">Recall</InputLabel>
             <Select
               labelId="fg-rec"
@@ -216,7 +232,7 @@ export default function FoodGroupAnalysis() {
         </Paper>
       </Box>
 
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer className="table-scroll" component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>

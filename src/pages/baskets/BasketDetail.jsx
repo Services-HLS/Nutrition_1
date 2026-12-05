@@ -214,15 +214,26 @@ export default function BasketDetail() {
           {basket.basketId} · Project {basket.projectId}
         </Typography>
         {canManage && (
-          <Stack direction="row" spacing={1} maxWidth={480}>
+          <Stack
+            className="gi-toolbar"
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ maxWidth: { sm: 480 }, width: '100%' }}
+          >
             <TextField
               size="small"
               label="Rename"
               value={nameEdit}
               onChange={(e) => setNameEdit(e.target.value)}
               fullWidth
+              sx={{ minWidth: { xs: 0, sm: 200 } }}
             />
-            <Button variant="outlined" onClick={saveName} disabled={saving}>
+            <Button
+              variant="outlined"
+              onClick={saveName}
+              disabled={saving}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               Save
             </Button>
           </Stack>
@@ -231,7 +242,13 @@ export default function BasketDetail() {
 
       <Stack spacing={3}>
         <Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            spacing={1}
+            mb={1}
+          >
             <Typography variant="h6">Basket items</Typography>
             {canManage && (
               <Button
@@ -243,6 +260,7 @@ export default function BasketDetail() {
                   setFormError('');
                   setAddOpen(true);
                 }}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 Add food
               </Button>
@@ -251,7 +269,7 @@ export default function BasketDetail() {
           {(basket.items || []).length === 0 ? (
             <Alert severity="info">No items in this basket yet.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 560 }}>
                 <TableHead>
                   <TableRow>
@@ -319,7 +337,7 @@ export default function BasketDetail() {
                   Some nutrient values are missing and are not treated as zero.
                 </Alert>
               )}
-              <TableContainer sx={{ overflowX: 'auto' }}>
+              <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
                 <Table size="small" sx={{ minWidth: 400 }}>
                   <TableHead>
                     <TableRow>
@@ -354,7 +372,7 @@ export default function BasketDetail() {
           {(basket.items || []).length === 0 ? (
             <Alert severity="info">No food-group totals yet.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 400 }}>
                 <TableHead>
                   <TableRow>

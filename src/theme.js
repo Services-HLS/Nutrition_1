@@ -231,7 +231,22 @@ const theme = createTheme({
           border: `1px solid ${BORDER}`,
           margin: 16,
           width: 'calc(100% - 32px)',
+          maxWidth: '100%',
         },
+      },
+    },
+    MuiDialogActions: {
+      styleOverrides: {
+        root: {
+          flexWrap: 'wrap',
+          gap: 8,
+          padding: '12px 16px',
+        },
+      },
+    },
+    MuiStack: {
+      defaultProps: {
+        useFlexGap: true,
       },
     },
     MuiDialogTitle: {

@@ -223,14 +223,19 @@ export default function AppShell() {
                 sx={{
                   fontFamily: '"Sora", sans-serif',
                   fontWeight: 700,
-                  fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                  fontSize: { xs: '0.88rem', sm: '1.05rem' },
                   color: 'primary.dark',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                 }}
               >
-                Nutrient & Food Group Analysis
+                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                  Nutrient & Food Group Analysis
+                </Box>
+                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
+                  GI Nutrient Lab
+                </Box>
               </Typography>
             </Box>
             <Tooltip title="Notifications">
@@ -280,16 +285,32 @@ export default function AppShell() {
         </Box>
 
         {isMobile && (
-          <Box className="gi-mobile-bottom" sx={{ bgcolor: '#fff', borderTop: '1px solid', borderColor: 'divider' }}>
+          <Box
+            className="gi-mobile-bottom"
+            sx={{
+              bgcolor: '#fff',
+              borderTop: '1px solid',
+              borderColor: 'divider',
+              boxShadow: '0 -4px 16px rgba(38,21,59,0.06)',
+            }}
+          >
             <Box
               sx={{
                 display: 'grid',
                 gridTemplateColumns: `repeat(${mobileItems.length}, minmax(0, 1fr))`,
+                px: 0.25,
               }}
             >
               {mobileItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActivePath(location.pathname, item.path);
+                const shortLabel = item.label
+                  .replace('Start evaluation', 'Evaluate')
+                  .replace('Food intake', 'Intake')
+                  .replace('Work queue', 'Queue')
+                  .replace('Bulk import', 'Import')
+                  .replace('Nutrient Analysis', 'Analysis')
+                  .split(' ')[0];
                 return (
                   <Box
                     key={item.path}
@@ -300,30 +321,33 @@ export default function AppShell() {
                       border: 0,
                       bgcolor: active ? 'success.light' : 'transparent',
                       color: active ? 'secondary.dark' : 'text.secondary',
-                      py: 1,
-                      px: 0.5,
+                      py: 0.85,
+                      px: 0.35,
+                      minHeight: 56,
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      gap: 0.25,
+                      justifyContent: 'center',
+                      gap: 0.2,
                       cursor: 'pointer',
                       minWidth: 0,
+                      WebkitTapHighlightColor: 'transparent',
                     }}
                   >
-                    <Icon sx={{ fontSize: 20 }} />
+                    <Icon sx={{ fontSize: 22 }} />
                     <Typography
                       sx={{
-                        fontSize: '0.62rem',
+                        fontSize: '0.6rem',
                         fontWeight: 700,
-                        lineHeight: 1.1,
+                        lineHeight: 1.15,
                         maxWidth: '100%',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
-                        px: 0.25,
+                        px: 0.15,
                       }}
                     >
-                      {item.label.split(' ')[0]}
+                      {shortLabel}
                     </Typography>
                   </Box>
                 );

@@ -23,7 +23,6 @@ import {
   TablePagination,
   TableRow,
   TextField,
-  Toolbar,
   Typography,
   Divider,
 } from '@mui/material';
@@ -136,7 +135,16 @@ export default function NutrientDataBank() {
         sx={{ mb: 2 }}
         bodySx={{ pb: 1 }}
       >
-        <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+        <Box
+          sx={{
+            mb: 2,
+            display: 'grid',
+            gap: 1.25,
+            gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+            width: '100%',
+            minWidth: 0,
+          }}
+        >
           <ActionTile
             label="Add new Nutrient"
             icon={<AddIcon sx={{ fontSize: 28, color: 'primary.main' }} />}
@@ -150,9 +158,14 @@ export default function NutrientDataBank() {
             active={Boolean(selected)}
             onClick={() => selected && openEdit(selected)}
           />
-        </Stack>
+        </Box>
 
-        <Toolbar sx={{ gap: 2, flexWrap: 'wrap', px: 0, py: 0, mb: 1.5, minHeight: 'auto' }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={2}
+          sx={{ mb: 1.5 }}
+        >
           <TextField
             size="small"
             placeholder="Search name, short name, code…"
@@ -161,7 +174,8 @@ export default function NutrientDataBank() {
               setSearch(e.target.value);
               setPage(0);
             }}
-            sx={{ minWidth: 220, flex: 1 }}
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 220 }, flex: 1, width: { xs: '100%', sm: 'auto' } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -170,7 +184,10 @@ export default function NutrientDataBank() {
               ),
             }}
           />
-          <FormControl size="small" sx={{ minWidth: 150 }}>
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 150 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel id="nut-cat-label">Category</InputLabel>
             <Select
               labelId="nut-cat-label"
@@ -188,9 +205,12 @@ export default function NutrientDataBank() {
               ))}
             </Select>
           </FormControl>
-        </Toolbar>
+        </Stack>
 
-        <TableContainer sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
+        <TableContainer
+          className="table-scroll"
+          sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 1 }}
+        >
           <Table size="small">
             <TableHead>
               <TableRow>

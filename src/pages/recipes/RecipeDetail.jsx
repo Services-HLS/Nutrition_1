@@ -232,7 +232,15 @@ export default function RecipeDetail() {
               : ''}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          flexWrap="wrap"
+          useFlexGap
+          sx={{ width: { xs: '100%', md: 'auto' } }}
+        >
           {canManage && (
             <FormControlLabel
               control={
@@ -251,6 +259,7 @@ export default function RecipeDetail() {
               size="small"
               disabled={saving || recipe.publishRequested}
               onClick={handleRequestReferencePublish}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
               {recipe.publishRequested
                 ? 'Publish request pending'
@@ -277,13 +286,19 @@ export default function RecipeDetail() {
             Raw ingredient weight is not assumed equal to final cooked weight. Cooking yield and
             retention factors are illustrative until research-validated values are supplied.
           </Alert>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} mb={1}>
+          <Stack
+            className="gi-toolbar"
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            mb={1}
+          >
             <TextField
               size="small"
               type="number"
               label="Final cooked weight (g)"
               value={recipe.finalCookedWeightGrams ?? ''}
               disabled={!canManage}
+              sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
               onBlur={(e) => {
                 const v = e.target.value === '' ? null : Number(e.target.value);
                 if (v !== recipe.finalCookedWeightGrams) {
@@ -306,6 +321,7 @@ export default function RecipeDetail() {
               label="Serving size (g)"
               value={recipe.servingSizeGrams ?? ''}
               disabled={!canManage}
+              sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
               onBlur={(e) => {
                 const v = e.target.value === '' ? null : Number(e.target.value);
                 if (v !== recipe.servingSizeGrams) {
@@ -328,6 +344,7 @@ export default function RecipeDetail() {
               value={recipe.nutrientRetentionFactor ?? ''}
               disabled={!canManage}
               inputProps={{ min: 0, max: 1, step: 0.01 }}
+              sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
               onBlur={(e) => {
                 const v = e.target.value === '' ? null : Number(e.target.value);
                 if (v !== recipe.nutrientRetentionFactor) {
@@ -361,7 +378,13 @@ export default function RecipeDetail() {
         </Box>
 
         <Box>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            justifyContent="space-between"
+            alignItems={{ xs: 'stretch', sm: 'center' }}
+            spacing={1}
+            mb={1}
+          >
             <Typography variant="h6">Ingredients</Typography>
             {canManage && (
               <Button
@@ -373,6 +396,7 @@ export default function RecipeDetail() {
                   setFormError('');
                   setAddOpen(true);
                 }}
+                sx={{ width: { xs: '100%', sm: 'auto' } }}
               >
                 Add ingredient
               </Button>
@@ -382,7 +406,7 @@ export default function RecipeDetail() {
           {(recipe.ingredients || []).length === 0 ? (
             <Alert severity="info">No ingredients yet. Map foods and quantities to calculate nutrients.</Alert>
           ) : (
-            <TableContainer sx={{ overflowX: 'auto' }}>
+            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
               <Table size="small" sx={{ minWidth: 720 }}>
                 <TableHead>
                   <TableRow>
@@ -471,7 +495,7 @@ export default function RecipeDetail() {
               <Alert severity="info" sx={{ mb: 1 }} variant="outlined">
                 {calc.yieldDisclaimer} {calc.retentionDisclaimer}
               </Alert>
-              <TableContainer sx={{ overflowX: 'auto' }}>
+              <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
                 <Table size="small" sx={{ minWidth: 640 }}>
                   <TableHead>
                     <TableRow>

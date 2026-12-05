@@ -81,7 +81,18 @@ export default function PageHeader({ title, subtitle, breadcrumbs, actions, icon
             <Box sx={{ flex: 1 }} />
           )}
           {actions && (
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
+            <Stack
+              direction="row"
+              spacing={1}
+              flexWrap="wrap"
+              useFlexGap
+              className="gi-toolbar"
+              sx={{
+                flexShrink: 0,
+                width: { xs: '100%', sm: 'auto' },
+                '& .MuiButton-root': { width: { xs: '100%', sm: 'auto' } },
+              }}
+            >
               {actions}
             </Stack>
           )}

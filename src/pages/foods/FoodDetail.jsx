@@ -142,7 +142,7 @@ export default function FoodDetail() {
       <Typography variant="h6" gutterBottom>
         Nutrient composition (per 100 g edible)
       </Typography>
-      <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
+      <TableContainer className="table-scroll" component={Paper} variant="outlined" sx={{ mb: 3 }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -186,7 +186,7 @@ export default function FoodDetail() {
       <Typography variant="h6" gutterBottom>
         Household measures
       </Typography>
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer className="table-scroll" component={Paper} variant="outlined">
         <Table size="small">
           <TableHead>
             <TableRow>

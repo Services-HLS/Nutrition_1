@@ -62,7 +62,7 @@ export function ProjectDetailPage() {
           { label: project.name },
         ]}
       />
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
         <StatusChip value={project.status} />
         <Chip size="small" label={`${projectParticipants.length} participants`} variant="outlined" />
         <Chip size="small" label={`${projectRecalls.length} recalls`} variant="outlined" />

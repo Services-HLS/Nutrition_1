@@ -14,7 +14,9 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { can } from '../../utils/permissions';
@@ -56,6 +58,8 @@ export default function FoodFormDialog({
   food = null,
   onSaved,
 }) {
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const { role } = useAuth();
   const {
     nutrients = [],
@@ -174,7 +178,13 @@ export default function FoodFormDialog({
       : 'Propose new food';
 
   return (
-    <Dialog open={open} onClose={() => !saving && onClose()} maxWidth="md" fullWidth>
+    <Dialog
+      open={open}
+      onClose={() => !saving && onClose()}
+      maxWidth="md"
+      fullWidth
+      fullScreen={fullScreen}
+    >
       <DialogTitle>{title}</DialogTitle>
       <DialogContent dividers>
         {!isAdmin && !isEdit && (
@@ -259,7 +269,7 @@ export default function FoodFormDialog({
               sx={{
                 display: 'grid',
                 gridTemplateColumns: {
-                  xs: 'repeat(2, 1fr)',
+                  xs: '1fr',
                   sm: 'repeat(3, 1fr)',
                   md: 'repeat(4, 1fr)',
                 },
@@ -284,7 +294,16 @@ export default function FoodFormDialog({
           </Box>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
+      <DialogActions
+        sx={{
+          px: 3,
+          py: 2,
+          flexWrap: 'wrap',
+          gap: 1,
+          flexDirection: { xs: 'column-reverse', sm: 'row' },
+          '& > :not(style)': { width: { xs: '100%', sm: 'auto' }, m: { xs: 0 } },
+        }}
+      >
         <Button onClick={onClose} disabled={saving}>
           Cancel
         </Button>

@@ -198,8 +198,17 @@ export default function Projects() {
               : 'Manage research projects and team assignments'}
           </Typography>
         </Box>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <FormControl size="small" sx={{ minWidth: 140 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', sm: 'row' }}
+          spacing={1}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}
+        >
+          <FormControl
+            size="small"
+            sx={{ minWidth: { xs: 0, sm: 140 }, width: { xs: '100%', sm: 'auto' } }}
+          >
             <InputLabel>Status</InputLabel>
             <Select
               label="Status"
@@ -212,7 +221,12 @@ export default function Projects() {
             </Select>
           </FormControl>
           {canManage && (
-            <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={openCreate}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
               New project
             </Button>
           )}
@@ -227,7 +241,7 @@ export default function Projects() {
           {canManage && ' Create a project to get started.'}
         </Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead>
               <TableRow>

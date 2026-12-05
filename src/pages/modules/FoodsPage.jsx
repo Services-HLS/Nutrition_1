@@ -51,7 +51,7 @@ export function FoodDetailPage() {
           { label: food.name },
         ]}
       />
-      <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
         <StatusChip value={food.status} />
         <Chip size="small" label={food.sourceVersion || '—'} variant="outlined" />
       </Stack>

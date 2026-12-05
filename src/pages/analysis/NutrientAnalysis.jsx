@@ -203,8 +203,18 @@ export default function NutrientAnalysis() {
       />
 
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} flexWrap="wrap" useFlexGap>
-          <FormControl size="small" sx={{ minWidth: 200 }}>
+        <Stack
+          className="gi-toolbar"
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={2}
+          flexWrap="wrap"
+          useFlexGap
+        >
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="na-prj">Project</InputLabel>
             <Select
               labelId="na-prj"
@@ -223,7 +233,11 @@ export default function NutrientAnalysis() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="na-part">Participant</InputLabel>
             <Select
               labelId="na-part"
@@ -242,7 +256,11 @@ export default function NutrientAnalysis() {
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 180 }}>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
+          >
             <InputLabel id="na-rec">Recall</InputLabel>
             <Select
               labelId="na-rec"
@@ -261,7 +279,7 @@ export default function NutrientAnalysis() {
           <Autocomplete
             multiple
             size="small"
-            sx={{ minWidth: 280, flex: 1 }}
+            sx={{ minWidth: { xs: 0, sm: 280 }, width: { xs: '100%', md: 'auto' }, flex: 1 }}
             options={nutrients}
             value={selectedNutrients}
             onChange={(_, v) => setSelectedNutrients(v)}
@@ -380,7 +398,7 @@ export default function NutrientAnalysis() {
       <Typography variant="h6" gutterBottom>
         Aggregate table
       </Typography>
-      <TableContainer component={Paper} variant="outlined" sx={{ mb: 3 }}>
+      <TableContainer className="table-scroll" component={Paper} variant="outlined" sx={{ mb: 3 }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -469,7 +487,7 @@ export default function NutrientAnalysis() {
           <Typography variant="h6" gutterBottom>
             Item-wise contributions
           </Typography>
-          <TableContainer component={Paper} variant="outlined">
+          <TableContainer className="table-scroll" component={Paper} variant="outlined">
             <Table size="small">
               <TableHead>
                 <TableRow>
@@ -513,7 +531,7 @@ export default function NutrientAnalysis() {
           <Typography variant="h6" gutterBottom sx={{ mt: 3 }}>
             Recall-wise energy
           </Typography>
-          <TableContainer component={Paper} variant="outlined">
+          <TableContainer className="table-scroll" component={Paper} variant="outlined">
             <Table size="small">
               <TableHead>
                 <TableRow>

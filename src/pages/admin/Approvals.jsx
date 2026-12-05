@@ -116,7 +116,10 @@ export default function Approvals() {
             Review new foods and recipe-publish requests; approve, reject, or request changes
           </Typography>
         </Box>
-        <FormControl size="small" sx={{ minWidth: 160 }}>
+        <FormControl
+          size="small"
+          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
+        >
           <InputLabel>Status</InputLabel>
           <Select
             label="Status"
@@ -137,7 +140,7 @@ export default function Approvals() {
       ) : filtered.length === 0 ? (
         <Alert severity="info">No approvals in this status.</Alert>
       ) : (
-        <TableContainer sx={{ overflowX: 'auto' }}>
+        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ minWidth: 780 }}>
             <TableHead>
               <TableRow>
