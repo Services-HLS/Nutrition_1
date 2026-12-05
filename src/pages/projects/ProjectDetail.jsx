@@ -1,0 +1,358 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import ArchiveIcon from '@mui/icons-material/Archive';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useSnackbar } from 'notistack';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { useData } from '../../context/DataContext.jsx';
+import * as api from '../../services/api.js';
+import { can } from '../../utils/permissions.js';
+import { formatDate } from '../../utils/formatters.js';
+
+export default function ProjectDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
+  const { currentUser, role } = useAuth();
+  const { refresh } = useData();
+
+  const [project, setProject] = useState(null);
+  const [users, setUsers] = useState([]);
+  const [participants, setParticipants] = useState([]);
+  const [recalls, setRecalls] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [teamDialog, setTeamDialog] = useState(false);
+  const [assignedUsers, setAssignedUsers] = useState([]);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const canManage = can(role, 'manage_projects');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [projRes, userRes, partRes, recallRes] = await Promise.all([
+      api.getProject(id),
+      api.getUsers(),
+      api.getParticipants({ projectId: id }),
+      api.getRecalls({ projectId: id }),
+    ]);
+    if (projRes.error) {
+      enqueueSnackbar(projRes.error.message, { variant: 'error' });
+      setProject(null);
+    } else {
+      setProject(projRes.data);
+      setAssignedUsers(projRes.data.assignedUsers || []);
+    }
+    if (!userRes.error) setUsers(userRes.data || []);
+    if (!partRes.error) setParticipants(partRes.data || []);
+    if (!recallRes.error) setRecalls(recallRes.data || []);
+    setLoading(false);
+  }, [enqueueSnackbar, id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const ownerName = useMemo(
+    () => users.find((u) => u.id === project?.ownerId)?.name || project?.ownerId || '—',
+    [users, project]
+  );
+
+  const teamMembers = useMemo(
+    () =>
+      (project?.assignedUsers || [])
+        .map((uid) => users.find((u) => u.id === uid))
+        .filter(Boolean),
+    [project, users]
+  );
+
+  const saveTeam = async () => {
+    setSaving(true);
+    const res = await api.updateProject(id, { assignedUsers });
+    setSaving(false);
+    if (res.error) {
+      enqueueSnackbar(res.error.message, { variant: 'error' });
+      return;
+    }
+    enqueueSnackbar('Team updated', { variant: 'success' });
+    setTeamDialog(false);
+    await load();
+    if (typeof refresh === 'function') await refresh();
+  };
+
+  const archiveProject = async () => {
+    setSaving(true);
+    const res = await api.updateProject(id, { status: 'archived' });
+    setSaving(false);
+    if (res.error) {
+      enqueueSnackbar(res.error.message, { variant: 'error' });
+      return;
+    }
+    enqueueSnackbar('Project archived', { variant: 'success' });
+    setArchiveOpen(false);
+    await load();
+    if (typeof refresh === 'function') await refresh();
+  };
+
+  if (loading) {
+    return <Alert severity="info">Loading project…</Alert>;
+  }
+
+  if (!project) {
+    return (
+      <Alert
+        severity="warning"
+        action={
+          <Button color="inherit" size="small" onClick={() => navigate('/projects')}>
+            Back
+          </Button>
+        }
+      >
+        Project not found.
+      </Alert>
+    );
+  }
+
+  return (
+    <Box>
+      <Stack direction="row" spacing={1} alignItems="center" mb={2}>
+        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/projects')}>
+          Projects
+        </Button>
+      </Stack>
+
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'stretch', md: 'flex-start' }}
+        spacing={2}
+        mb={3}
+      >
+        <Box>
+          <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
+            <Typography variant="h4" component="h1">
+              {project.name}
+            </Typography>
+            <Chip
+              size="small"
+              label={project.status}
+              color={project.status === 'active' ? 'success' : 'default'}
+            />
+          </Stack>
+          <Typography variant="body2" color="text.secondary">
+            {project.id} · Owner: {ownerName} · Created {formatDate(project.createdAt)}
+          </Typography>
+          <Typography variant="body1" mt={1}>
+            {project.description || 'No description'}
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Button component={RouterLink} to={`/participants?projectId=${project.id}`} variant="outlined">
+            Participants
+          </Button>
+          <Button component={RouterLink} to={`/recalls?projectId=${project.id}`} variant="outlined">
+            Recalls
+          </Button>
+          <Button component={RouterLink} to={`/baskets?projectId=${project.id}`} variant="outlined">
+            Baskets
+          </Button>
+          <Button component={RouterLink} to={`/reports?projectId=${project.id}`} variant="outlined">
+            Reports
+          </Button>
+          {canManage && project.status !== 'archived' && (
+            <Button
+              color="warning"
+              startIcon={<ArchiveIcon />}
+              onClick={() => setArchiveOpen(true)}
+            >
+              Archive
+            </Button>
+          )}
+        </Stack>
+      </Stack>
+
+      <Stack spacing={3}>
+        <Box>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+            <Typography variant="h6">Team members</Typography>
+            {canManage && (
+              <Button size="small" onClick={() => setTeamDialog(true)}>
+                Manage team
+              </Button>
+            )}
+          </Stack>
+          {teamMembers.length === 0 ? (
+            <Alert severity="info">No team members assigned.</Alert>
+          ) : (
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table size="small" sx={{ minWidth: 480 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Email</TableCell>
+                    <TableCell>Role</TableCell>
+                    <TableCell>Status</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {teamMembers.map((member) => (
+                    <TableRow key={member.id}>
+                      <TableCell>{member.name}</TableCell>
+                      <TableCell>{member.email}</TableCell>
+                      <TableCell>
+                        <Chip size="small" label={member.role} />
+                      </TableCell>
+                      <TableCell>{member.status}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
+
+        <Box>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1}>
+            <Typography variant="h6">
+              Participants ({participants.length})
+            </Typography>
+            <Button
+              size="small"
+              component={RouterLink}
+              to={`/participants?projectId=${project.id}`}
+            >
+              View all
+            </Button>
+          </Stack>
+          {participants.length === 0 ? (
+            <Alert severity="info">No participants registered for this project.</Alert>
+          ) : (
+            <TableContainer sx={{ overflowX: 'auto' }}>
+              <Table size="small" sx={{ minWidth: 520 }}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>ID</TableCell>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Age / Sex</TableCell>
+                    <TableCell>Status</TableCell>
+                    <TableCell>Recalls</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {participants.slice(0, 8).map((p) => {
+                    const count = recalls.filter((r) => r.participantId === p.participantId)
+                      .length;
+                    return (
+                      <TableRow
+                        key={p.participantId}
+                        hover
+                        sx={{ cursor: 'pointer' }}
+                        onClick={() => navigate(`/participants/${p.participantId}`)}
+                      >
+                        <TableCell>{p.participantId}</TableCell>
+                        <TableCell>{p.name}</TableCell>
+                        <TableCell>
+                          {p.age} / {p.sex}
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" label={p.status} />
+                        </TableCell>
+                        <TableCell>{count}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Box>
+
+        <Box>
+          <Typography variant="h6" mb={1}>
+            Recalls summary
+          </Typography>
+          <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Chip label={`Total: ${recalls.length}`} />
+            <Chip
+              color="success"
+              label={`Complete: ${recalls.filter((r) => r.status === 'complete').length}`}
+            />
+            <Chip
+              color="warning"
+              label={`Draft: ${recalls.filter((r) => r.status === 'draft').length}`}
+            />
+          </Stack>
+        </Box>
+      </Stack>
+
+      <Dialog open={teamDialog} onClose={() => setTeamDialog(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Manage team</DialogTitle>
+        <DialogContent>
+          <FormControl fullWidth sx={{ mt: 1 }}>
+            <InputLabel>Assigned users</InputLabel>
+            <Select
+              multiple
+              label="Assigned users"
+              value={assignedUsers}
+              onChange={(e) => setAssignedUsers(e.target.value)}
+              renderValue={(selected) =>
+                selected
+                  .map((uid) => users.find((u) => u.id === uid)?.name || uid)
+                  .join(', ')
+              }
+            >
+              {users.map((u) => (
+                <MenuItem key={u.id} value={u.id}>
+                  {u.name} ({u.role})
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTeamDialog(false)}>Cancel</Button>
+          <Button variant="contained" onClick={saveTeam} disabled={saving}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={archiveOpen} onClose={() => setArchiveOpen(false)}>
+        <DialogTitle>Archive project?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Archive “{project.name}”? Assigned users will still see it as archived.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setArchiveOpen(false)}>Cancel</Button>
+          <Button variant="contained" color="warning" onClick={archiveProject} disabled={saving}>
+            Archive
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}
