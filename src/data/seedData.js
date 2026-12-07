@@ -1163,7 +1163,7 @@ const NOTIFICATIONS = [
 
 const SETTINGS = {
   app: {
-    appName: 'GI Nutrient Lab',
+    appName: 'TGI Nutrient Lab',
     locale: 'en-IN',
     defaultMealOrder: ['Breakfast', 'Lunch', 'Snack', 'Dinner'],
     referenceVersion: SOURCE_VERSION,

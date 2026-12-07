@@ -73,7 +73,7 @@ export default function Login() {
   const from = location.state?.from || '/dashboard';
 
   useEffect(() => {
-    document.title = 'Sign in · GI Nutrient Lab';
+    document.title = 'Sign in · TGI Nutrient Lab';
   }, []);
 
   useEffect(() => {
@@ -154,19 +154,25 @@ export default function Login() {
           }}
         />
         <Box sx={{ position: 'relative', zIndex: 1, maxWidth: 520 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 3 }}>
-            <Box className="gi-brand-mark" sx={{ width: 52, height: 52, borderRadius: '14px', p: 0 }}>
-              <img src="/gi-logo.svg" alt="The George Institute" />
-            </Box>
-            <Box>
-              <Typography sx={{ fontFamily: '"Sora", sans-serif', fontWeight: 800, fontSize: '1.15rem' }}>
-                GI Nutrient Lab
-              </Typography>
-              <Typography sx={{ fontSize: '0.8rem', opacity: 0.9 }}>
-                The George Institute for Global Health
-              </Typography>
-            </Box>
-          </Stack>
+          <Box sx={{ mb: 3.5 }}>
+            <Box
+              component="img"
+              src="/tgi-header-logo.svg"
+              alt="The George Institute for Global Health"
+              sx={{ height: { xs: 36, sm: 44 }, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }}
+            />
+            <Typography
+              sx={{
+                mt: 1,
+                fontFamily: '"Sora", sans-serif',
+                fontWeight: 800,
+                fontSize: { xs: '1rem', sm: '1.1rem' },
+                lineHeight: 1.2,
+              }}
+            >
+              TGI Nutrient Lab
+            </Typography>
+          </Box>
 
           <Typography
             component="h1"

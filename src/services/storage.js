@@ -80,6 +80,15 @@ export function migrateState(state) {
     };
   }
 
+  // Keep product branding current for existing localStorage installs
+  const legacyNames = new Set(['GI Nutrient Lab', 'Nutrient Calculator', 'GI NUTRIENT LAB']);
+  if (legacyNames.has(next.settings?.app?.appName)) {
+    next.settings = {
+      ...next.settings,
+      app: { ...next.settings.app, appName: seed.settings?.app?.appName || 'TGI Nutrient Lab' },
+    };
+  }
+
   if (!next.meta || typeof next.meta !== 'object') {
     next.meta = seed.meta;
   } else {

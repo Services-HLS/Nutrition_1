@@ -1,4 +1,4 @@
-# GI Nutrient Lab
+# TGI Nutrient Lab
 
 Purple + green frontend prototype for The George Institute nutrition calculator workflows.
 

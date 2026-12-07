@@ -218,7 +218,25 @@ export default function AppShell() {
                 <MenuIcon />
               </IconButton>
             )}
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box className="gi-brand-mark" sx={{ width: 34, height: 34, display: { xs: 'grid', sm: 'none' } }}>
+              <img src="/gi-logo.svg" alt="" />
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <Box
+                component="img"
+                src="/gi-logo.svg"
+                alt="The George Institute for Global Health"
+                sx={{
+                  display: { xs: 'none', sm: 'block' },
+                  width: 36,
+                  height: 36,
+                  objectFit: 'contain',
+                  bgcolor: '#fff',
+                  borderRadius: 1,
+                  p: 0.25,
+                  flexShrink: 0,
+                }}
+              />
               <Typography
                 sx={{
                   fontFamily: '"Sora", sans-serif',
@@ -231,10 +249,10 @@ export default function AppShell() {
                 }}
               >
                 <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  Nutrient & Food Group Analysis
+                  TGI Nutrient Lab
                 </Box>
                 <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
-                  GI Nutrient Lab
+                  TGI Nutrient Lab
                 </Box>
               </Typography>
             </Box>
@@ -376,7 +394,7 @@ function StackBrand() {
             lineHeight: 1.2,
           }}
         >
-          GI Nutrient Lab
+          TGI Nutrient Lab
         </Typography>
         <Typography variant="caption" sx={{ color: 'secondary.dark', fontWeight: 650 }} noWrap>
           Nutrition research workspace

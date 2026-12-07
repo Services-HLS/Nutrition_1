@@ -425,21 +425,31 @@ body,
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: var(--gi-brand);
-  color: #fff;
+  background: #fff;
+  color: var(--gi-brand);
   display: grid;
   place-items: center;
   font-weight: 800;
   letter-spacing: -0.03em;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(66, 36, 103, 0.22);
+  box-shadow: 0 4px 12px rgba(66, 36, 103, 0.18);
   overflow: hidden;
+  padding: 3px;
+  box-sizing: border-box;
 }
 
 .gi-brand-mark img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  display: block;
+}
+
+.gi-header-logo {
+  height: 28px;
+  width: auto;
+  max-width: min(220px, 42vw);
+  object-fit: contain;
   display: block;
 }
 

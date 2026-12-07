@@ -91,7 +91,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    document.title = 'Dashboard · GI Nutrient Lab';
+    document.title = 'Dashboard · TGI Nutrient Lab';
   }, []);
 
   useEffect(() => {
