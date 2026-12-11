@@ -172,7 +172,7 @@ export default function HouseholdMeasures() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel title="Size / Household Measures" sx={{ mb: 2 }} bodySx={{ pb: 1 }}>
         <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
           {canManage && (

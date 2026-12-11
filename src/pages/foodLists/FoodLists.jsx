@@ -221,9 +221,9 @@ export default function FoodLists() {
               </Select>
             </FormControl>
             <FormControl fullWidth>
-              <InputLabel>Project</InputLabel>
+              <InputLabel>Project (optional)</InputLabel>
               <Select
-                label="Project"
+                label="Project (optional)"
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
               >

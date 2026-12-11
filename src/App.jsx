@@ -36,6 +36,9 @@ import EvaluationHub from './pages/evaluation/EvaluationHub.jsx';
 import FoodLists from './pages/foodLists/FoodLists.jsx';
 import FoodListDetail from './pages/foodLists/FoodListDetail.jsx';
 import WorkQueue from './pages/work/WorkQueue.jsx';
+import AccessDenied from './components/common/AccessDenied.jsx';
+
+const ALL_STAFF = ['admin', 'researcher', 'operator'];
 
 export default function App() {
   return (
@@ -53,7 +56,6 @@ export default function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />} />
 
-        {/* Admin-only */}
         <Route path="users" element={<ProtectedRoute roles={['admin']}><Users /></ProtectedRoute>} />
         <Route path="roles" element={<ProtectedRoute roles={['admin']}><Roles /></ProtectedRoute>} />
         <Route path="food-groups" element={<ProtectedRoute roles={['admin']}><FoodGroups /></ProtectedRoute>} />
@@ -63,42 +65,39 @@ export default function App() {
         <Route path="audit-logs" element={<ProtectedRoute roles={['admin']}><AuditLogs /></ProtectedRoute>} />
         <Route path="settings" element={<ProtectedRoute roles={['admin']}><Settings /></ProtectedRoute>} />
 
-        {/* All roles — reference lookup / propose */}
         <Route path="foods" element={<ReferenceFoods />} />
         <Route path="foods/:foodId" element={<FoodDetail />} />
         <Route path="nutrients" element={<NutrientDataBank />} />
 
-        {/* Researcher + Admin */}
         <Route
           path="recipes"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><Recipes /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><Recipes /></ProtectedRoute>}
         />
         <Route
           path="recipes/:id"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><RecipeDetail /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><RecipeDetail /></ProtectedRoute>}
         />
         <Route
           path="baskets"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><FoodBaskets /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><FoodBaskets /></ProtectedRoute>}
         />
         <Route
           path="baskets/:id"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><BasketDetail /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><BasketDetail /></ProtectedRoute>}
         />
         <Route
           path="analysis/food-groups"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><FoodGroupAnalysis /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><FoodGroupAnalysis /></ProtectedRoute>}
         />
         <Route
           path="analysis/diversity"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><DietDiversity /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><DietDiversity /></ProtectedRoute>}
         />
         <Route
           path="reports"
-          element={<ProtectedRoute roles={['admin', 'researcher']}><Reports /></ProtectedRoute>}
+          element={<ProtectedRoute roles={ALL_STAFF}><Reports /></ProtectedRoute>}
         />
 
-        {/* All operational roles */}
         <Route path="notifications" element={<Notifications />} />
         <Route path="evaluation" element={<EvaluationHub />} />
         <Route path="food-lists" element={<FoodLists />} />
@@ -118,7 +117,16 @@ export default function App() {
         <Route path="exports" element={<Exports />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route
+        path="*"
+        element={
+          <ProtectedRoute>
+            <AppShell />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="*" element={<AccessDenied pathname="unknown" />} />
+      </Route>
     </Routes>
   );
 }

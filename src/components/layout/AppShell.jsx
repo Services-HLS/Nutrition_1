@@ -34,10 +34,13 @@ import PlaylistAddCheckOutlinedIcon from '@mui/icons-material/PlaylistAddCheckOu
 import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
+import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import { getRoleMeta } from '../../utils/permissions.js';
+import AccessDenied from '../common/AccessDenied.jsx';
 
 const DRAWER_WIDTH = 260;
 
@@ -45,10 +48,13 @@ const NAV_BY_ROLE = {
   admin: [
     { label: 'Dashboard', path: '/dashboard', icon: DashboardOutlinedIcon },
     { label: 'Start evaluation', path: '/evaluation', icon: PlaylistAddCheckOutlinedIcon },
+    { label: 'Users', path: '/users', icon: GroupOutlinedIcon },
     { label: 'Foods', path: '/foods', icon: RestaurantOutlinedIcon },
     { label: 'Nutrients', path: '/nutrients', icon: ScienceOutlinedIcon },
+    { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
     { label: 'Approvals', path: '/approvals', icon: ApprovalOutlinedIcon },
     { label: 'Projects', path: '/projects', icon: FolderOutlinedIcon },
+    { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
     { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
     { label: 'Settings', path: '/settings', icon: SettingsOutlinedIcon },
@@ -61,6 +67,7 @@ const NAV_BY_ROLE = {
     { label: 'Food intake', path: '/food-entry', icon: EditNoteOutlinedIcon },
     { label: 'Food lists', path: '/food-lists', icon: ListAltOutlinedIcon },
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
+    { label: 'Baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
     { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
     { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
@@ -72,6 +79,9 @@ const NAV_BY_ROLE = {
     { label: 'Participants', path: '/participants', icon: PersonAddAltOutlinedIcon },
     { label: 'Food intake', path: '/food-entry', icon: EditNoteOutlinedIcon },
     { label: 'Food lists', path: '/food-lists', icon: ListAltOutlinedIcon },
+    { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
+    { label: 'Baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
+    { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
     { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Bulk import', path: '/import', icon: UploadFileOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
@@ -81,13 +91,16 @@ const NAV_BY_ROLE = {
 const MOBILE_NAV = {
   admin: ['/dashboard', '/approvals', '/projects', '/work-queue', '/exports'],
   researcher: ['/dashboard', '/food-entry', '/participants', '/analysis/nutrients', '/exports'],
-  operator: ['/dashboard', '/food-entry', '/participants', '/import', '/work-queue'],
+  operator: ['/dashboard', '/food-entry', '/participants', '/analysis/nutrients', '/work-queue'],
 };
 
 function isActivePath(pathname, path) {
   if (path === '/dashboard') return pathname === '/dashboard' || pathname === '/';
   if (path === '/food-entry') {
     return pathname.startsWith('/food-entry') || pathname.includes('/entry');
+  }
+  if (path === '/analysis/nutrients') {
+    return pathname.startsWith('/analysis');
   }
   return pathname === path || pathname.startsWith(`${path}/`);
 }
@@ -102,6 +115,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const [accountEl, setAccountEl] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [deniedPath, setDeniedPath] = useState('');
 
   const roleMeta = getRoleMeta(role);
   const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.operator;
@@ -133,7 +147,7 @@ export default function AppShell() {
 
   const drawerContent = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2, py: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1, px: 2, py: 2 }}>
         <StackBrand />
         {isMobile && (
           <IconButton onClick={() => setMobileOpen(false)} aria-label="Close menu" size="small">
@@ -204,11 +218,12 @@ export default function AppShell() {
 
       <Box
         sx={{
-          flex: 1,
+          flex: '1 1 auto',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
-          width: { md: `calc(100% - ${DRAWER_WIDTH}px)` },
+          width: 'auto',
+          maxWidth: '100%',
         }}
       >
         <AppBar position="sticky" color="inherit">
@@ -218,25 +233,10 @@ export default function AppShell() {
                 <MenuIcon />
               </IconButton>
             )}
-            <Box className="gi-brand-mark" sx={{ width: 34, height: 34, display: { xs: 'grid', sm: 'none' } }}>
-              <img src="/gi-logo.svg" alt="" />
-            </Box>
             <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <Box
-                component="img"
-                src="/gi-logo.svg"
-                alt="The George Institute for Global Health"
-                sx={{
-                  display: { xs: 'none', sm: 'block' },
-                  width: 36,
-                  height: 36,
-                  objectFit: 'contain',
-                  bgcolor: '#fff',
-                  borderRadius: 1,
-                  p: 0.25,
-                  flexShrink: 0,
-                }}
-              />
+              <Box className="gi-login-logo-plate gi-login-logo-plate--header">
+                <img src="/tgi-header-logo.svg" alt="The George Institute for Global Health" />
+              </Box>
               <Typography
                 sx={{
                   fontFamily: '"Sora", sans-serif',
@@ -246,14 +246,10 @@ export default function AppShell() {
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
+                  display: { xs: 'none', md: 'block' },
                 }}
               >
-                <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                  TGI Nutrient Lab
-                </Box>
-                <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
-                  TGI Nutrient Lab
-                </Box>
+                TGI Nutrient Lab
               </Typography>
             </Box>
             <Tooltip title="Notifications">
@@ -286,6 +282,10 @@ export default function AppShell() {
               <MenuItem
                 onClick={() => {
                   setAccountEl(null);
+                  if (role !== 'admin') {
+                    setDeniedPath('/settings');
+                    return;
+                  }
                   navigate('/settings');
                 }}
               >
@@ -374,15 +374,20 @@ export default function AppShell() {
           </Box>
         )}
       </Box>
+      <AccessDenied
+        pathname={deniedPath || '/settings'}
+        open={Boolean(deniedPath)}
+        onClose={() => setDeniedPath('')}
+      />
     </Box>
   );
 }
 
 function StackBrand() {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
-      <Box className="gi-brand-mark" sx={{ p: 0 }}>
-        <img src="/gi-logo.svg" alt="The George Institute" />
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 0.75, minWidth: 0, width: '100%' }}>
+      <Box className="gi-login-logo-plate gi-login-logo-plate--sidebar">
+        <img src="/tgi-header-logo.svg" alt="The George Institute for Global Health" />
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography

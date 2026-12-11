@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import {
   Alert,
   Autocomplete,
   Box,
+  Button,
   Chip,
   FormControl,
   InputLabel,
@@ -10,6 +12,8 @@ import {
   Paper,
   Select,
   Stack,
+  Tab,
+  Tabs,
   Table,
   TableBody,
   TableCell,
@@ -41,11 +45,16 @@ import {
   stampCalculation,
 } from '../../services/calculation';
 import PageHeader from '../../components/common/PageHeader';
+import { exportToCSV } from '../../services/importExport';
+import DownloadIcon from '@mui/icons-material/Download';
 
 const CHART_COLORS = ['#0D3B66', '#1B9AAA', '#3D7EA6', '#5BA3B8', '#8BB8C9', '#F4A261', '#2A9D8F', '#E76F51'];
 const DEFAULT_CODES = ['ENERC', 'PROTCNT', 'FAT', 'CHOCDF', 'FIBTG', 'CA', 'FE', 'VITC'];
 
+const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
+
 export default function NutrientAnalysis() {
+  const navigate = useNavigate();
   const {
     projects = [],
     participants = [],
@@ -59,15 +68,19 @@ export default function NutrientAnalysis() {
 
   const mealOrder = settings?.app?.defaultMealOrder || ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
-  const [projectId, setProjectId] = useState(projects[0]?.id || '');
+  const [projectId, setProjectId] = useState(projects[0]?.id || 'individual');
   const [participantId, setParticipantId] = useState('all');
   const [recallId, setRecallId] = useState('all');
+  const [meal, setMeal] = useState('all');
   const [selectedNutrients, setSelectedNutrients] = useState(() =>
     nutrients.filter((n) => DEFAULT_CODES.includes(n.code))
   );
 
   const filteredParticipants = useMemo(
-    () => participants.filter((p) => !projectId || p.projectId === projectId),
+    () =>
+      participants.filter((p) =>
+        projectId === 'individual' ? !p.projectId : !projectId || p.projectId === projectId
+      ),
     [participants, projectId]
   );
 
@@ -75,10 +88,15 @@ export default function NutrientAnalysis() {
     () =>
       recalls.filter(
         (r) =>
-          (!projectId || r.projectId === projectId) &&
+          (projectId === 'individual' ? !r.projectId : !projectId || r.projectId === projectId) &&
           (participantId === 'all' || r.participantId === participantId)
       ),
     [recalls, projectId, participantId]
+  );
+
+  const scopedEntries = useMemo(
+    () => (meal === 'all' ? foodEntries : foodEntries.filter((e) => e.meal === meal)),
+    [foodEntries, meal]
   );
 
   const analysis = useMemo(() => {
@@ -90,7 +108,7 @@ export default function NutrientAnalysis() {
       const recall = recalls.find((r) => r.recallId === recallId);
       if (!recall) return null;
       const summary = stampCalculation(
-        calculateRecallSummary(recall, foodEntries, foods, nutrients, mealOrder),
+        calculateRecallSummary(recall, scopedEntries, foods, nutrients, mealOrder),
         meta.referenceVersion || settings?.app?.referenceVersion
       );
       return { level: 'recall', summary, codes, recalls: [summary] };
@@ -100,8 +118,10 @@ export default function NutrientAnalysis() {
       const totals = stampCalculation(
         calculateParticipantTotals(
           participantId,
-          recalls.filter((r) => !projectId || r.projectId === projectId),
-          foodEntries,
+          recalls.filter((r) =>
+            projectId === 'individual' ? !r.projectId : !projectId || r.projectId === projectId
+          ),
+          scopedEntries,
           foods,
           nutrients,
           mealOrder
@@ -113,10 +133,10 @@ export default function NutrientAnalysis() {
 
     const projectTotals = stampCalculation(
       calculateProjectTotals(
-        projectId,
+        projectId === 'individual' ? null : projectId,
         participants,
         recalls,
-        foodEntries,
+        scopedEntries,
         foods,
         nutrients,
         mealOrder
@@ -137,12 +157,13 @@ export default function NutrientAnalysis() {
     selectedNutrients,
     participants,
     recalls,
-    foodEntries,
+    scopedEntries,
     foods,
     nutrients,
     mealOrder,
     meta,
     settings,
+    meal,
   ]);
 
   const nutrientByCode = useMemo(
@@ -196,13 +217,28 @@ export default function NutrientAnalysis() {
   }, [analysis, recallId, recalls, foodEntries, foods]);
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title="Nutrient Analysis"
-        subtitle="Item, meal, recall, and participant nutrient aggregates"
+        subtitle="Filter by project, participant, recall, and meal or nutrient, then export the result"
       />
 
+      <Tabs
+        value="nutrients"
+        variant="scrollable"
+        allowScrollButtonsMobile
+        sx={{ mb: 2, maxWidth: '100%' }}
+      >
+        <Tab label="Nutrients" value="nutrients" />
+        <Tab label="Food groups" value="groups" component={RouterLink} to="/analysis/food-groups" />
+        <Tab label="Diversity" value="diversity" component={RouterLink} to="/analysis/diversity" />
+        <Tab label="Exports" value="exports" component={RouterLink} to="/exports" />
+      </Tabs>
+
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+        <Typography variant="subtitle2" sx={{ mb: 1.25, color: 'primary.dark' }}>
+          Four-layer filters
+        </Typography>
         <Stack
           className="gi-toolbar"
           direction={{ xs: 'column', md: 'row' }}
@@ -215,10 +251,10 @@ export default function NutrientAnalysis() {
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="na-prj">Project</InputLabel>
+            <InputLabel id="na-prj">1 · Project</InputLabel>
             <Select
               labelId="na-prj"
-              label="Project"
+              label="1 · Project"
               value={projectId}
               onChange={(e) => {
                 setProjectId(e.target.value);
@@ -226,6 +262,7 @@ export default function NutrientAnalysis() {
                 setRecallId('all');
               }}
             >
+              <MenuItem value="individual">Individual (no project)</MenuItem>
               {projects.map((p) => (
                 <MenuItem key={p.id} value={p.id}>
                   {p.name}
@@ -238,10 +275,10 @@ export default function NutrientAnalysis() {
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="na-part">Participant</InputLabel>
+            <InputLabel id="na-part">2 · Participant</InputLabel>
             <Select
               labelId="na-part"
-              label="Participant"
+              label="2 · Participant"
               value={participantId}
               onChange={(e) => {
                 setParticipantId(e.target.value);
@@ -261,10 +298,10 @@ export default function NutrientAnalysis() {
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="na-rec">Recall</InputLabel>
+            <InputLabel id="na-rec">3 · Recall</InputLabel>
             <Select
               labelId="na-rec"
-              label="Recall"
+              label="3 · Recall"
               value={recallId}
               onChange={(e) => setRecallId(e.target.value)}
             >
@@ -272,6 +309,27 @@ export default function NutrientAnalysis() {
               {filteredRecalls.map((r) => (
                 <MenuItem key={r.recallId} value={r.recallId}>
                   {r.recallId} · {formatDate(r.date)}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', md: 'auto' } }}
+          >
+            <InputLabel id="na-meal">4 · Meal</InputLabel>
+            <Select
+              labelId="na-meal"
+              label="4 · Meal"
+              value={meal}
+              onChange={(e) => setMeal(e.target.value)}
+            >
+              <MenuItem value="all">All meals</MenuItem>
+              <MenuItem value="Full day">Full day</MenuItem>
+              {MEALS.map((m) => (
+                <MenuItem key={m} value={m}>
+                  {m}
                 </MenuItem>
               ))}
             </Select>
@@ -284,7 +342,7 @@ export default function NutrientAnalysis() {
             value={selectedNutrients}
             onChange={(_, v) => setSelectedNutrients(v)}
             getOptionLabel={(o) => `${o.shortName} (${o.code})`}
-            renderInput={(params) => <TextField {...params} label="Nutrients" />}
+            renderInput={(params) => <TextField {...params} label="4 · Nutrients" />}
             renderTags={(value, getTagProps) =>
               value.map((option, index) => (
                 <Chip
@@ -296,6 +354,50 @@ export default function NutrientAnalysis() {
               ))
             }
           />
+        </Stack>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2 }}>
+          <Button
+            variant="contained"
+            color="secondary"
+            startIcon={<DownloadIcon />}
+            onClick={() => {
+              const rows = (analysis?.codes || []).map((code) => {
+                const n = nutrientByCode[code];
+                const primary =
+                  analysis.level === 'participant'
+                    ? analysis.summary?.averages?.[code]
+                    : analysis.level === 'project'
+                      ? analysis.summary?.meanOfParticipantAverages?.[code]
+                      : analysis.summary?.totals?.[code];
+                return {
+                  nutrient: n?.shortName || code,
+                  code,
+                  value: primary ?? '',
+                  projectId,
+                  participantId,
+                  recallId,
+                  meal,
+                  level: analysis?.level || '',
+                };
+              });
+              exportToCSV(rows, `analysis_${projectId}_${participantId}_${recallId}.csv`);
+            }}
+          >
+            Export filtered analysis
+          </Button>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              const params = new URLSearchParams();
+              if (projectId && projectId !== 'individual') params.set('projectId', projectId);
+              if (participantId !== 'all') params.set('participantId', participantId);
+              if (recallId !== 'all') params.set('recallId', recallId);
+              if (meal !== 'all') params.set('meal', meal);
+              navigate(`/exports?${params.toString()}`);
+            }}
+          >
+            Continue to export
+          </Button>
         </Stack>
       </Paper>
 

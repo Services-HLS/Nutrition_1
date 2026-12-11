@@ -94,7 +94,7 @@ export default function FoodGroupAnalysis() {
   );
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title="Food Group Analysis"
         subtitle="Edible grams consumed by food group"

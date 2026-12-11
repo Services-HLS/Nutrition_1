@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
@@ -43,6 +44,7 @@ const CLASS_B_DATASETS = [
 ];
 
 export default function Exports() {
+  const [searchParams] = useSearchParams();
   const { enqueueSnackbar } = useSnackbar();
   const { currentUser, role } = useAuth();
   useData();
@@ -50,7 +52,10 @@ export default function Exports() {
   const [exportClass, setExportClass] = useState('study_analysis');
   const [dataset, setDataset] = useState('participants');
   const [format, setFormat] = useState('csv');
-  const [projectId, setProjectId] = useState('');
+  const [projectId, setProjectId] = useState(searchParams.get('projectId') || '');
+  const participantFilter = searchParams.get('participantId') || '';
+  const recallFilter = searchParams.get('recallId') || '';
+  const mealFilter = searchParams.get('meal') || '';
   const [projects, setProjects] = useState([]);
   const [includeMetadata, setIncludeMetadata] = useState('yes');
   const [busy, setBusy] = useState(false);
@@ -78,17 +83,29 @@ export default function Exports() {
         const res = await api.getParticipants(
           projectId ? { projectId } : undefined
         );
-        return res.error ? [] : res.data;
+        let rows = res.error ? [] : res.data;
+        if (participantFilter) rows = rows.filter((p) => p.participantId === participantFilter);
+        return rows;
       }
       case 'recalls': {
         const res = await api.getRecalls(projectId ? { projectId } : undefined);
-        return res.error ? [] : res.data;
+        let rows = res.error ? [] : res.data;
+        if (participantFilter) rows = rows.filter((r) => r.participantId === participantFilter);
+        if (recallFilter) rows = rows.filter((r) => r.recallId === recallFilter);
+        return rows;
       }
       case 'foodEntries': {
         const res = await api.getFoodEntries();
         let rows = res.data || [];
         if (projectId) {
           const recalls = await api.getRecalls({ projectId });
+          const ids = new Set((recalls.data || []).map((r) => r.recallId));
+          rows = rows.filter((e) => ids.has(e.recallId));
+        }
+        if (recallFilter) rows = rows.filter((e) => e.recallId === recallFilter);
+        if (mealFilter) rows = rows.filter((e) => e.meal === mealFilter);
+        if (participantFilter) {
+          const recalls = await api.getRecalls(participantFilter ? { participantId: participantFilter } : undefined);
           const ids = new Set((recalls.data || []).map((r) => r.recallId));
           rows = rows.filter((e) => ids.has(e.recallId));
         }
@@ -175,7 +192,12 @@ export default function Exports() {
         exportedByEmail: currentUser?.email || null,
         referenceVersion,
         unitsNote: 'Nutrient values as stored in the local dataset',
-        filters: { projectId: projectId || null },
+        filters: {
+          projectId: projectId || null,
+          participantId: participantFilter || null,
+          recallId: recallFilter || null,
+          meal: mealFilter || null,
+        },
         rowCount: rows.length,
         appName: settingsRes.data?.app?.appName || 'Nutrient Calculator',
       };
@@ -225,6 +247,15 @@ export default function Exports() {
       </Typography>
       <Typography variant="body2" color="text.secondary" mb={3}>
         Two export classes: study/analysis packs and reference data packs (BRD).
+        {(projectId || participantFilter || recallFilter || mealFilter) &&
+          ` Filters from analysis: ${[
+            projectId && `project ${projectId}`,
+            participantFilter && `participant ${participantFilter}`,
+            recallFilter && `recall ${recallFilter}`,
+            mealFilter && `meal ${mealFilter}`,
+          ]
+            .filter(Boolean)
+            .join(', ')}.`}
       </Typography>
 
       <Stack spacing={2} maxWidth={560}>

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -46,6 +46,7 @@ const STATUS_COLOR = {
 
 export default function DietaryRecalls() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { enqueueSnackbar } = useSnackbar();
   const { role } = useAuth();
   const {
@@ -57,7 +58,12 @@ export default function DietaryRecalls() {
   } = useData();
   const canManage = can(role, 'manage_recalls');
 
-  const [projectId, setProjectId] = useState('all');
+  const [projectId, setProjectId] = useState(searchParams.get('projectId') || 'all');
+
+  useEffect(() => {
+    const fromQuery = searchParams.get('projectId');
+    if (fromQuery) setProjectId(fromQuery);
+  }, [searchParams]);
   const [participantId, setParticipantId] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -89,6 +95,7 @@ export default function DietaryRecalls() {
   const filteredParticipants = useMemo(() => {
     const pid = createOpen ? form.projectId : projectId;
     if (!pid || pid === 'all') return participants;
+    if (createOpen && !form.projectId) return participants.filter((p) => !p.projectId);
     return participants.filter((p) => p.projectId === pid);
   }, [participants, projectId, form.projectId, createOpen]);
 
@@ -118,14 +125,14 @@ export default function DietaryRecalls() {
   };
 
   const handleCreate = async () => {
-    if (!form.projectId || !form.participantId || !form.date) {
-      enqueueSnackbar('Project, participant, and date are required', { variant: 'error' });
+    if (!form.participantId || !form.date) {
+      enqueueSnackbar('Participant and date are required', { variant: 'error' });
       return;
     }
     setSaving(true);
     try {
       const res = await createRecall({
-        projectId: form.projectId,
+        projectId: form.projectId || null,
         participantId: form.participantId,
         date: form.date,
         sequence: Number(form.sequence) || 1,
@@ -160,7 +167,7 @@ export default function DietaryRecalls() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title="Dietary Recalls"
         subtitle="24-hour recall records by project and participant"
@@ -348,16 +355,17 @@ export default function DietaryRecalls() {
         <DialogTitle>Create dietary recall</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <FormControl fullWidth required>
-              <InputLabel id="c-prj">Project *</InputLabel>
+            <FormControl fullWidth>
+              <InputLabel id="c-prj">Project (optional)</InputLabel>
               <Select
                 labelId="c-prj"
-                label="Project *"
+                label="Project (optional)"
                 value={form.projectId}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, projectId: e.target.value, participantId: '' }))
                 }
               >
+                <MenuItem value="">Individual (no project)</MenuItem>
                 {projects.map((p) => (
                   <MenuItem key={p.id} value={p.id}>
                     {p.name}

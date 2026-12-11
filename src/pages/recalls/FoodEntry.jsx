@@ -45,6 +45,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
 const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 const PREVIEW_CODES = ['ENERC', 'PROTCNT', 'FAT', 'CHOCDF', 'FIBTG', 'CA', 'FE', 'VITC', 'VITA'];
@@ -93,9 +95,18 @@ export default function FoodEntry() {
   const canEnter = can(role, 'enter_foods') || can(role, 'manage_recalls');
   const mealOrder = settings?.app?.defaultMealOrder || MEALS;
   const evaluationMode = searchParams.get('mode') || '';
+  const workflowId = searchParams.get('workflow') || '';
   const isMenuMode = evaluationMode === 'menu' || evaluationMode === 'menu_day';
+  const projectRequired = workflowId === 'project_dietary' || workflowId === 'project_composition';
+  const isIndividualWorkflow =
+    workflowId === 'individual_dietary' ||
+    workflowId === 'individual_composition' ||
+    (!projectRequired && !searchParams.get('projectId'));
 
   const [mode, setMode] = useState(paramRecallId ? 'edit' : 'create');
+  const [entryStyle, setEntryStyle] = useState(
+    evaluationMode === 'fullday' || evaluationMode === 'full_day' ? 'fullday' : 'mealwise'
+  );
   const [projectId, setProjectId] = useState(searchParams.get('projectId') || '');
   const [participantId, setParticipantId] = useState(searchParams.get('participantId') || '');
   const [recallId, setRecallId] = useState(paramRecallId || '');
@@ -121,24 +132,41 @@ export default function FoodEntry() {
   }, [paramRecallId]);
 
   useEffect(() => {
+    if (recall?.entryStyle) return;
+    if (evaluationMode === 'fullday' || evaluationMode === 'full_day') {
+      setEntryStyle('fullday');
+      setDraft((d) => ({ ...d, meal: 'Full day' }));
+    } else if (evaluationMode === 'mealwise' || evaluationMode === '24h_recall') {
+      setEntryStyle('mealwise');
+      setDraft((d) => ({ ...d, meal: d.meal === 'Full day' ? 'Breakfast' : d.meal || 'Breakfast' }));
+    }
+  }, [evaluationMode, recall?.entryStyle]);
+
+  useEffect(() => {
     if (!recall) return;
-    setProjectId(recall.projectId);
+    setProjectId(recall.projectId || '');
     setParticipantId(recall.participantId);
     setRecallDate(recall.date);
     setSequence(recall.sequence || 1);
     setMenuDescription(recall.menuDescription || '');
+    if (recall.entryStyle) setEntryStyle(recall.entryStyle);
   }, [recall]);
 
-  const projectParticipants = useMemo(
-    () => participants.filter((p) => p.projectId === projectId),
-    [participants, projectId]
-  );
+  const projectParticipants = useMemo(() => {
+    if (!projectId) {
+      if (isIndividualWorkflow) return participants;
+      return participants.filter((p) => !p.projectId);
+    }
+    return participants.filter((p) => p.projectId === projectId);
+  }, [participants, projectId, isIndividualWorkflow]);
+
+  const isFullDay = entryStyle === 'fullday';
 
   const projectRecalls = useMemo(
     () =>
       recalls.filter(
         (r) =>
-          (!projectId || r.projectId === projectId) &&
+          (projectId ? r.projectId === projectId : !r.projectId) &&
           (!participantId || r.participantId === participantId)
       ),
     [recalls, projectId, participantId]
@@ -154,7 +182,7 @@ export default function FoodEntry() {
     return set;
   }, [entries]);
 
-  const minMealsMet = mealsCovered.size >= MIN_MEALS_REQUIRED;
+  const minMealsMet = isFullDay ? entries.length > 0 : mealsCovered.size >= MIN_MEALS_REQUIRED;
 
   const foodById = useMemo(() => {
     const map = {};
@@ -270,13 +298,14 @@ export default function FoodEntry() {
 
   const ensureRecall = async () => {
     const recallPatch = {
-      projectId,
+      projectId: projectId || null,
       participantId,
       date: recallDate,
       sequence: Number(sequence) || 1,
       menuDescription: menuDescription?.trim() || '',
       evaluationPurpose: isMenuMode ? 'menu' : 'individual',
-      evaluationMode: isMenuMode ? 'menu_day' : evaluationMode || '24h_recall',
+      evaluationMode: isMenuMode ? 'menu_day' : evaluationMode || (isFullDay ? 'full_day' : '24h_recall'),
+      entryStyle,
       wipStatus: 'in_progress',
     };
 
@@ -286,8 +315,11 @@ export default function FoodEntry() {
       return recallId;
     }
 
-    if (!projectId || !participantId) {
-      throw new Error('Project and participant are required');
+    if (projectRequired && !projectId) {
+      throw new Error('Select a project for this project evaluation');
+    }
+    if (!participantId) {
+      throw new Error('Select a participant before adding foods');
     }
     const res = await createRecall({
       ...recallPatch,
@@ -367,7 +399,7 @@ export default function FoodEntry() {
         quantity: Number(draft.quantity) || grams,
         unitId: draft.measureMode === 'household' ? 'piece' : draft.unitId || 'g',
         measureId: draft.measureMode === 'household' ? draft.measureId : null,
-        meal: draft.meal,
+        meal: isFullDay ? 'Full day' : draft.meal,
         notes: draft.notes?.trim() || null,
         dishDescription: draft.dishDescription?.trim() || null,
         recipeId: draft.recipeId || null,
@@ -447,7 +479,9 @@ export default function FoodEntry() {
     if (!recallId) return;
     if (!minMealsMet) {
       enqueueSnackbar(
-        `At least ${MIN_MEALS_REQUIRED} distinct meals are required before completing (currently ${mealsCovered.size}).`,
+        isFullDay
+          ? 'Add at least one food before completing a full-day record.'
+          : `At least ${MIN_MEALS_REQUIRED} distinct meals are required before completing (currently ${mealsCovered.size}).`,
         { variant: 'warning' }
       );
       return;
@@ -513,7 +547,7 @@ export default function FoodEntry() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel
         title="Add / Edit Food Intake"
         sx={{ mb: 2 }}
@@ -542,7 +576,7 @@ export default function FoodEntry() {
                 disabled={saving || entries.length === 0 || !minMealsMet}
                 onClick={handleMarkComplete}
                 sx={{ color: '#fff', borderColor: 'rgba(255,255,255,0.5)', width: { xs: '100%', sm: 'auto' } }}
-                title={!minMealsMet ? 'Need at least 2 distinct meals' : undefined}
+                title={!minMealsMet ? (isFullDay ? 'Add at least one food' : 'Need at least 2 distinct meals') : undefined}
               >
                 Mark complete
               </Button>
@@ -550,6 +584,28 @@ export default function FoodEntry() {
           </Stack>
         }
       >
+        <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+          <Typography variant="subtitle2" gutterBottom>
+            Recall entry style
+          </Typography>
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            color="primary"
+            value={entryStyle}
+            onChange={(_, value) => value && setEntryStyle(value)}
+            sx={{ flexWrap: 'wrap' }}
+          >
+            <ToggleButton value="mealwise">Meal-wise</ToggleButton>
+            <ToggleButton value="fullday">Full-day</ToggleButton>
+          </ToggleButtonGroup>
+          <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75, width: '100%' }}>
+            {isFullDay
+              ? 'Full-day entry records the whole day as one list. Meal names are not required.'
+              : 'Meal-wise entry asks for the meal of each food and needs at least two meals to complete.'}
+          </Typography>
+        </Box>
+
         <Box
           sx={{
             display: 'grid',
@@ -558,31 +614,55 @@ export default function FoodEntry() {
             mb: 2,
           }}
         >
-          <Box>
-            <Typography className="dc-required" variant="subtitle2" gutterBottom>
-              Project Name
-            </Typography>
-            <FormControl size="small" fullWidth>
-              <Select
-                displayEmpty
-                value={projectId}
-                onChange={(e) => {
-                  setProjectId(e.target.value);
-                  setParticipantId('');
-                  if (mode === 'create') setRecallId('');
+          {isIndividualWorkflow && !projectId ? (
+            <Box>
+              <Typography variant="subtitle2" gutterBottom>
+                Evaluation scope
+              </Typography>
+              <Box
+                sx={{
+                  minHeight: 40,
+                  display: 'flex',
+                  alignItems: 'center',
+                  px: 1.5,
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 1,
+                  bgcolor: 'success.light',
                 }}
               >
-                <MenuItem value="" disabled>
-                  Select project
-                </MenuItem>
-                {projects.map((p) => (
-                  <MenuItem key={p.id} value={p.id}>
-                    {p.name}
+                <Typography variant="body2">
+                  Individual evaluation — a project name is not required. This participant can be added to a project later.
+                </Typography>
+              </Box>
+            </Box>
+          ) : (
+            <Box>
+              <Typography className={projectRequired ? 'dc-required' : undefined} variant="subtitle2" gutterBottom>
+                Project Name
+              </Typography>
+              <FormControl size="small" fullWidth>
+                <Select
+                  displayEmpty
+                  value={projectId}
+                  onChange={(e) => {
+                    setProjectId(e.target.value);
+                    setParticipantId('');
+                    if (mode === 'create') setRecallId('');
+                  }}
+                >
+                  <MenuItem value="">
+                    {projectRequired ? 'Select project' : 'Individual (no project)'}
                   </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          </Box>
+                  {projects.map((p) => (
+                    <MenuItem key={p.id} value={p.id}>
+                      {p.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+          )}
           <Box>
             <Typography className="dc-required" variant="subtitle2" gutterBottom>
               Subject
@@ -602,8 +682,18 @@ export default function FoodEntry() {
                 {projectParticipants.map((p) => (
                   <MenuItem key={p.participantId} value={p.participantId}>
                     {p.name}
+                    {!projectId
+                      ? p.projectId
+                        ? ` · ${projects.find((proj) => proj.id === p.projectId)?.name || 'Project'}`
+                        : ' · Individual'
+                      : ''}
                   </MenuItem>
                 ))}
+                {projectParticipants.length === 0 && (
+                  <MenuItem value="" disabled>
+                    No participants available. Register one first.
+                  </MenuItem>
+                )}
               </Select>
             </FormControl>
           </Box>
@@ -659,8 +749,13 @@ export default function FoodEntry() {
               <Typography variant="subtitle2" gutterBottom>
                 Select Intake record to edit
               </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="stretch">
-                <FormControl size="small" fullWidth disabled={mode !== 'edit'}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                spacing={1}
+                alignItems="stretch"
+                sx={{ minWidth: 0, width: '100%' }}
+              >
+                <FormControl size="small" fullWidth disabled={mode !== 'edit'} sx={{ minWidth: 0, flex: 1 }}>
                   <Select
                     displayEmpty
                     value={recallId}
@@ -683,7 +778,7 @@ export default function FoodEntry() {
                   color="error"
                   disabled={!recallId || mode !== 'edit'}
                   onClick={() => recallId && navigate(`/recalls/${recallId}`)}
-                  sx={{ whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' } }}
+                  sx={{ whiteSpace: 'nowrap', width: { xs: '100%', sm: 'auto' }, flexShrink: 0 }}
                 >
                   Open Record
                 </Button>
@@ -713,9 +808,11 @@ export default function FoodEntry() {
             severity={minMealsMet ? 'success' : 'warning'}
             sx={{ mb: 2 }}
           >
-            Meal coverage: {mealsCovered.size} of {MIN_MEALS_REQUIRED}+ required distinct meals
-            {mealsCovered.size ? ` (${[...mealsCovered].join(', ')})` : ''}.
-            {!minMealsMet && ' Complete at least two meals before marking the recall complete.'}
+            {isFullDay
+              ? `Full-day record: ${entries.length} food item${entries.length === 1 ? '' : 's'} entered.`
+              : `Meal coverage: ${mealsCovered.size} of ${MIN_MEALS_REQUIRED}+ required distinct meals${
+                  mealsCovered.size ? ` (${[...mealsCovered].join(', ')})` : ''
+                }.${!minMealsMet ? ' Complete at least two meals before marking the recall complete.' : ''}`}
           </Alert>
         )}
 
@@ -791,23 +888,25 @@ export default function FoodEntry() {
                   </Select>
                 </FormControl>
               </Box>
-              <Box>
-                <Typography variant="subtitle2" gutterBottom>
-                  Meal / Consumption Pattern
-                </Typography>
-                <FormControl size="small" fullWidth>
-                  <Select
-                    value={draft.meal}
-                    onChange={(e) => setDraft((d) => ({ ...d, meal: e.target.value }))}
-                  >
-                    {MEALS.map((m) => (
-                      <MenuItem key={m} value={m}>
-                        {m}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Box>
+              {!isFullDay && (
+                <Box>
+                  <Typography variant="subtitle2" gutterBottom>
+                    Meal / Consumption Pattern
+                  </Typography>
+                  <FormControl size="small" fullWidth>
+                    <Select
+                      value={draft.meal}
+                      onChange={(e) => setDraft((d) => ({ ...d, meal: e.target.value }))}
+                    >
+                      {MEALS.map((m) => (
+                        <MenuItem key={m} value={m}>
+                          {m}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Box>
+              )}
             </Box>
 
             {draft.measureMode === 'household' ? (
@@ -1025,7 +1124,7 @@ export default function FoodEntry() {
             <TableHead>
               <TableRow>
                 <TableCell>Food</TableCell>
-                <TableCell>Meal</TableCell>
+                <TableCell>{isFullDay ? 'Day' : 'Meal'}</TableCell>
                 <TableCell align="right">Grams</TableCell>
                 <TableCell>Food group</TableCell>
                 <TableCell>Validation</TableCell>
@@ -1056,7 +1155,7 @@ export default function FoodEntry() {
                     sx={{ cursor: 'pointer' }}
                   >
                     <TableCell>{food?.name || entry.foodId}</TableCell>
-                    <TableCell>{entry.meal}</TableCell>
+                    <TableCell>{isFullDay ? 'Full day' : entry.meal}</TableCell>
                     <TableCell align="right">{entry.grams}</TableCell>
                     <TableCell>
                       {groupById[food?.foodGroupId]?.name || food?.foodGroupId || '—'}

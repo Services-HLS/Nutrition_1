@@ -19,7 +19,7 @@ export default function LoadingBlock({ label = 'Loading…', minHeight = 200 }) 
       <Box className="gi-logo-loader" aria-hidden="true">
         <Box className="gi-logo-loader__ring" />
         <Box className="gi-logo-loader__mark">
-          <img src="/gi-logo.svg" alt="" />
+          <img src="/tgi-logo-icon.svg" alt="" />
         </Box>
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>

@@ -97,7 +97,7 @@ export default function ReferenceFoods() {
   const pageRows = rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel
         title={`Food Items · Version ${meta.referenceVersion || '—'}`}
         sx={{ mb: 2 }}

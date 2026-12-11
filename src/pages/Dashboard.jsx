@@ -19,73 +19,55 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined';
 import ApprovalOutlinedIcon from '@mui/icons-material/ApprovalOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
-import PlaylistAddCheckOutlinedIcon from '@mui/icons-material/PlaylistAddCheckOutlined';
-import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined';
-import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
-import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
-import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
-import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
+import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
+import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import StatCard from '../components/common/StatCard.jsx';
 import LoadingBlock from '../components/common/LoadingBlock.jsx';
 import DietCalPanel from '../components/common/DietCalPanel.jsx';
+import DashboardTools from '../components/dashboard/DashboardTools.jsx';
 import { formatDate } from '../utils/formatters.js';
 import { getRoleMeta } from '../utils/permissions.js';
+import { EVALUATION_WORKFLOWS } from '../data/workflowConstants.js';
 import * as api from '../services/api.js';
 
-const CHART_COLORS = ['#6F2789', '#1F7A4D', '#422467', '#3D9A68', '#7FACEB', '#A8D5BC'];
-
-const QUICK_ACTIONS = {
+const FREQUENT_TABS = {
   admin: [
-    { label: 'Pending Approvals', path: '/approvals', icon: ApprovalOutlinedIcon },
-    { label: 'Work Queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
-    { label: 'Reference Foods', path: '/foods', icon: RestaurantOutlinedIcon },
-    { label: 'Start Evaluation', path: '/evaluation', icon: PlaylistAddCheckOutlinedIcon },
-    { label: 'Settings', path: '/settings', icon: SettingsOutlinedIcon },
+    { label: 'Users', path: '/users', icon: ManageAccountsOutlinedIcon },
+    { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
+    { label: 'Nutrient analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
+    { label: 'Audit logs', path: '/audit-logs', icon: HistoryOutlinedIcon },
+    { label: 'Notifications', path: '/notifications', icon: NotificationsOutlinedIcon },
   ],
   researcher: [
-    { label: 'Start Evaluation', path: '/evaluation', icon: PlaylistAddCheckOutlinedIcon },
-    { label: 'Projects', path: '/projects', icon: FolderOutlinedIcon },
-    { label: 'Food Lists', path: '/food-lists', icon: ListAltOutlinedIcon },
-    { label: 'Work Queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
-    { label: 'Nutrient Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
-    { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
+    { label: 'Participants', path: '/participants', icon: PersonAddAltOutlinedIcon },
+    { label: 'Dietary recalls', path: '/recalls', icon: AssignmentOutlinedIcon },
+    { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
+    { label: 'Food baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
+    { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
+    { label: 'Notifications', path: '/notifications', icon: NotificationsOutlinedIcon },
   ],
   operator: [
-    { label: 'Start Evaluation', path: '/evaluation', icon: PlaylistAddCheckOutlinedIcon },
-    { label: 'Food Entry', path: '/food-entry', icon: EditNoteOutlinedIcon },
-    { label: 'Work Queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
-    { label: 'Food Lists', path: '/food-lists', icon: ListAltOutlinedIcon },
-    { label: 'Bulk Import', path: '/import', icon: UploadFileOutlinedIcon },
+    { label: 'Participants', path: '/participants', icon: PersonAddAltOutlinedIcon },
+    { label: 'Dietary recalls', path: '/recalls', icon: AssignmentOutlinedIcon },
+    { label: 'Nutrient analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
+    { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
+    { label: 'Food baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
+    { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
   ],
 };
 
 export default function Dashboard() {
   const { currentUser, role } = useAuth();
-  const {
-    foods,
-    foodGroups,
-    auditLogs,
-    notifications,
-    recalls,
-    projects,
-  } = useData();
+  const { foods, auditLogs, notifications, projects } = useData();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -107,78 +89,56 @@ export default function Dashboard() {
     };
   }, [role, currentUser?.id]);
 
-  const nutrientOverview = useMemo(() => {
-    const codes = ['ENERC', 'PROTCNT', 'FAT', 'CHOCDF', 'FIBTG', 'CA', 'FE'];
-    return codes.map((code) => {
-      let sum = 0;
-      let count = 0;
-      for (const food of foods || []) {
-        const cell = food.nutrients?.[code];
-        if (cell && !cell.missing && cell.value != null) {
-          sum += Number(cell.value);
-          count += 1;
-        }
-      }
-      const nutrient = (foods?.length && foods[0]) || null;
-      void nutrient;
-      return {
-        code,
-        name: code,
-        avg: count ? Number((sum / count).toFixed(1)) : 0,
-      };
-    });
-  }, [foods]);
-
-  const groupDistribution = useMemo(() => {
-    const counts = {};
-    for (const food of foods || []) {
-      const gid = food.foodGroupId || 'unknown';
-      counts[gid] = (counts[gid] || 0) + 1;
-    }
-    return (foodGroups || [])
-      .map((g) => ({
-        name: g.name.replace(' & ', ' / '),
-        value: counts[g.id] || 0,
-      }))
-      .filter((d) => d.value > 0)
-      .slice(0, 8);
-  }, [foods, foodGroups]);
-
-  const recentActivity = useMemo(
-    () => (auditLogs || []).slice(0, 8),
-    [auditLogs]
-  );
-
-  const recentRecalls = useMemo(
-    () => (recalls || []).slice(0, 5),
-    [recalls]
-  );
+  const recentActivity = useMemo(() => (auditLogs || []).slice(0, 8), [auditLogs]);
 
   if (loading && !stats) {
     return <LoadingBlock label="Loading dashboard…" />;
   }
 
-  const actions = QUICK_ACTIONS[role] || QUICK_ACTIONS.operator;
+  const tabs = FREQUENT_TABS[role] || FREQUENT_TABS.operator;
   const roleMeta = getRoleMeta(role);
 
   return (
-    <Box>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel
-        title={`${roleMeta?.title || 'Dashboard'} workspace`}
+        title="Workspace overview"
         sx={{ mb: 2.5 }}
         collapsible
-        defaultExpanded
+        defaultExpanded={false}
+        toggleOnHeader={false}
       >
-        <Typography variant="h5" sx={{ color: 'primary.dark', fontWeight: 800, mb: 0.5 }}>
-          Welcome, {currentUser?.name || 'User'}
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Signed in as <strong>{roleMeta?.title || role}</strong>
-          {' · '}
-          {currentUser?.email}
-          {' · '}Ref {stats?.referenceVersion || '—'}
-        </Typography>
+        <Box
+          sx={{
+            mb: 2,
+            p: { xs: 1.5, sm: 2 },
+            borderRadius: 2,
+            background: 'linear-gradient(135deg, #6f2789 0%, #422467 62%, #1f7a4d 140%)',
+            color: '#fff',
+          }}
+        >
+          <Typography
+            sx={{
+              fontSize: 12,
+              fontWeight: 800,
+              letterSpacing: '.12em',
+              textTransform: 'uppercase',
+              opacity: 0.86,
+            }}
+          >
+            {roleMeta?.title || 'Dashboard'}
+          </Typography>
+          <Typography variant="h5" sx={{ fontWeight: 800, mt: 0.4, overflowWrap: 'anywhere', color: '#fff' }}>
+            Welcome, {currentUser?.name || 'User'}
+          </Typography>
+          <Typography variant="body2" sx={{ opacity: 0.95, mt: 0.5, overflowWrap: 'anywhere', color: '#fff' }}>
+            {currentUser?.email}
+            {' · '}Ref {stats?.referenceVersion || '—'}
+          </Typography>
+        </Box>
 
+        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 750, color: 'primary.dark' }}>
+          Frequent tabs
+        </Typography>
         <Box
           sx={{
             mb: 2.5,
@@ -186,72 +146,100 @@ export default function Dashboard() {
             minWidth: 0,
             display: 'grid',
             gap: 1,
+            alignItems: 'stretch',
             gridTemplateColumns: {
               xs: '1fr',
               sm: 'repeat(2, minmax(0, 1fr))',
               md: 'repeat(3, minmax(0, 1fr))',
+              lg: 'repeat(auto-fit, minmax(180px, 1fr))',
             },
           }}
         >
-          {actions.map((a) => {
-            const Icon = a.icon;
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
             return (
               <Box
-                key={a.path}
+                key={tab.path}
                 component="button"
                 type="button"
                 className="gi-quick-chip"
-                onClick={() => navigate(a.path)}
-                sx={{
-                  width: '100%',
-                  maxWidth: '100%',
-                  boxSizing: 'border-box',
-                }}
+                onClick={() => navigate(tab.path)}
+                sx={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}
               >
                 <span className="gi-quick-icon">
                   <Icon sx={{ fontSize: 16 }} />
                 </span>
-                {a.label}
+                {tab.label}
               </Box>
             );
           })}
         </Box>
 
-        <Typography variant="subtitle2" color="primary.dark" sx={{ mb: 1, fontWeight: 700 }}>
-          Your responsibilities
+        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 750, color: 'primary.dark' }}>
+          Evaluation workflows
         </Typography>
         <Box
-          component="ul"
           sx={{
-            m: 0,
-            pl: 2.25,
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-            gap: 0.5,
-            color: 'text.secondary',
+            gap: 1.5,
+            alignItems: 'stretch',
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              lg: 'repeat(2, minmax(0, 1fr))',
+              xl: 'repeat(4, minmax(0, 1fr))',
+            },
           }}
         >
-          {(roleMeta?.responsibilities || []).map((item) => (
-            <Typography component="li" variant="body2" key={item} sx={{ overflowWrap: 'anywhere' }}>
-              {item}
-            </Typography>
+          {EVALUATION_WORKFLOWS.map((workflow, index) => (
+            <Paper
+              key={workflow.id}
+              component="button"
+              type="button"
+              onClick={() => navigate(`/evaluation?workflow=${workflow.id}`)}
+              sx={{
+                p: { xs: 1.5, sm: 2 },
+                minHeight: { xs: 0, md: 148 },
+                height: '100%',
+                textAlign: 'left',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                border: '1.5px solid',
+                borderColor: index % 2 === 0 ? 'rgba(111,39,137,0.28)' : 'rgba(31,122,77,0.32)',
+                bgcolor: index % 2 === 0 ? '#f7f1fa' : '#eef8f2',
+                borderRadius: 2,
+                fontFamily: 'inherit',
+                width: '100%',
+                minWidth: 0,
+                '&:hover': {
+                  borderColor: index % 2 === 0 ? 'primary.main' : 'secondary.main',
+                  boxShadow: '0 8px 18px rgba(66,36,103,0.1)',
+                },
+              }}
+            >
+              <Typography sx={{ color: 'primary.dark', fontWeight: 800, mb: 0.75, overflowWrap: 'anywhere' }}>
+                {workflow.label}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                {workflow.description}
+              </Typography>
+            </Paper>
           ))}
         </Box>
       </DietCalPanel>
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        {(role === 'admin' || role === 'researcher' || role === 'operator') && (
-          <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
-            <StatCard
-              title={role === 'operator' ? 'Assigned projects' : 'Projects'}
-              value={stats?.projectCount ?? projects.length}
-              subtitle={`${stats?.activeProjectCount ?? 0} active`}
-              icon={<FolderOutlinedIcon />}
-              accent="#6F2789"
-              onClick={() => navigate('/projects')}
-            />
-          </Grid>
-        )}
+        <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+          <StatCard
+            title={role === 'operator' ? 'Assigned projects' : 'Projects'}
+            value={stats?.projectCount ?? projects.length}
+            subtitle={`${stats?.activeProjectCount ?? 0} active`}
+            icon={<FolderOutlinedIcon />}
+            accent="#6F2789"
+            onClick={() => navigate('/projects')}
+          />
+        </Grid>
         <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
           <StatCard
             title="Participants"
@@ -303,64 +291,36 @@ export default function Dashboard() {
             onClick={() => navigate('/notifications')}
           />
         </Grid>
+        {(role === 'researcher' || role === 'operator') && (
+          <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+            <StatCard
+              title="Analysis"
+              value="Open"
+              subtitle="Filter, then export"
+              icon={<ShowChartOutlinedIcon />}
+              accent="#1F7A4D"
+              onClick={() => navigate('/analysis/nutrients')}
+            />
+          </Grid>
+        )}
+        {role !== 'admin' && (
+          <Grid size={{ xs: 12, sm: 6, md: 4, lg: 2 }}>
+            <StatCard
+              title="Exports"
+              value="Open"
+              icon={<FileDownloadOutlinedIcon />}
+              accent="#422467"
+              onClick={() => navigate('/exports')}
+            />
+          </Grid>
+        )}
       </Grid>
 
-      <Grid container spacing={2} sx={{ mb: 3, width: '100%', minWidth: 0 }}>
-        <Grid size={{ xs: 12, md: 7 }} sx={{ minWidth: 0, maxWidth: '100%' }}>
-          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, height: { xs: 'auto', md: 340 }, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
-            <Typography variant="h6" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
-              Average nutrient density (per 100 g)
-            </Typography>
-            <Box sx={{ width: '100%', height: { xs: 240, sm: 260 }, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={nutrientOverview} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="code" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} width={36} />
-                  <Tooltip />
-                  <Bar dataKey="avg" name="Avg value" radius={[4, 4, 0, 0]}>
-                    {nutrientOverview.map((_, i) => (
-                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </Box>
-          </Paper>
-        </Grid>
-        <Grid size={{ xs: 12, md: 5 }}>
-          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, height: { xs: 'auto', md: 340 }, minWidth: 0 }}>
-            <Typography variant="h6" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
-              Foods by group
-            </Typography>
-            <Box sx={{ width: '100%', height: { xs: 240, sm: 260 }, minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={groupDistribution}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={50}
-                    outerRadius={90}
-                    paddingAngle={2}
-                  >
-                    {groupDistribution.map((_, i) => (
-                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </Box>
-          </Paper>
-        </Grid>
-      </Grid>
+      <DashboardTools />
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 2.5 }}>
+        <Grid size={{ xs: 12, md: 7 }} sx={{ minWidth: 0 }}>
+          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, minWidth: 0 }}>
             <Typography variant="h6" sx={{ mb: 2 }}>
               Recent activity
             </Typography>
@@ -396,65 +356,31 @@ export default function Dashboard() {
             </TableContainer>
           </Paper>
         </Grid>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 2.5 }}>
+        <Grid size={{ xs: 12, md: 5 }} sx={{ minWidth: 0 }}>
+          <Paper sx={{ p: { xs: 1.5, sm: 2.5 }, minWidth: 0 }}>
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Recent recalls
-            </Typography>
-            <TableContainer className="table-scroll">
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Recall</TableCell>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Status</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {recentRecalls.map((r) => (
-                    <TableRow
-                      key={r.recallId}
-                      hover
-                      sx={{ cursor: 'pointer' }}
-                      onClick={() => navigate(`/recalls/${r.recallId}`)}
-                    >
-                      <TableCell>{r.recallId}</TableCell>
-                      <TableCell>{formatDate(r.date)}</TableCell>
-                      <TableCell>
-                        <Chip
-                          size="small"
-                          label={r.status}
-                          color={r.status === 'complete' ? 'success' : 'default'}
-                          variant="outlined"
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {recentRecalls.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={3}>No recalls</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-
-            <Typography variant="subtitle2" sx={{ mt: 2.5, mb: 1 }} color="text.secondary">
               Notifications
             </Typography>
             <Stack spacing={1}>
-              {(notifications || []).slice(0, 3).map((n) => (
+              {(notifications || []).slice(0, 5).map((n) => (
                 <Paper
                   key={n.id}
                   variant="outlined"
                   sx={{ p: 1.5, bgcolor: n.read ? 'transparent' : 'info.light' }}
                 >
-                  <Typography variant="subtitle2">{n.title}</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="subtitle2" sx={{ overflowWrap: 'anywhere' }}>
+                    {n.title}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
                     {n.message}
                   </Typography>
                 </Paper>
               ))}
+              {(notifications || []).length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  No notifications
+                </Typography>
+              )}
             </Stack>
           </Paper>
         </Grid>

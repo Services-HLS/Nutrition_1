@@ -307,11 +307,21 @@ export default function FoodListDetail() {
       </DietCalPanel>
 
       <DietCalPanel title="Nutrient totals (list)">
-        <Stack direction="row" flexWrap="wrap" gap={2}>
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 1.5,
+            gridTemplateColumns: {
+              xs: 'repeat(2, minmax(0, 1fr))',
+              sm: 'repeat(3, minmax(0, 1fr))',
+              md: 'repeat(4, minmax(0, 1fr))',
+            },
+          }}
+        >
           {PREVIEW.map((code) => {
             const meta = nutrients.find((n) => n.code === code);
             return (
-              <Box key={code} sx={{ minWidth: 100 }}>
+              <Box key={code} sx={{ minWidth: 0 }}>
                 <Typography variant="caption" color="text.secondary">
                   {meta?.name || code}
                 </Typography>
@@ -321,7 +331,7 @@ export default function FoodListDetail() {
               </Box>
             );
           })}
-        </Stack>
+        </Box>
       </DietCalPanel>
     </Box>
   );

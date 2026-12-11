@@ -90,7 +90,7 @@ export default function FoodGroups() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel title="Food Groups" sx={{ mb: 2 }}>
         <Box
           sx={{

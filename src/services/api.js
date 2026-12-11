@@ -334,12 +334,12 @@ export async function createParticipant(payload) {
   return mutate((state) => {
     if (!Array.isArray(state.participants)) state.participants = [];
     const participantId = payload.participantId;
-    const projectId = payload.projectId;
-    if (!participantId || !projectId) {
-      return fail('Participant ID and project are required', 'VALIDATION');
+    const projectId = payload.projectId || null;
+    if (!participantId) {
+      return fail('Participant ID is required', 'VALIDATION');
     }
     const duplicate = state.participants.find(
-      (p) => p.participantId === participantId && p.projectId === projectId
+      (p) => p.participantId === participantId
     );
     if (duplicate) {
       return fail(
@@ -359,7 +359,9 @@ export async function createParticipant(payload) {
       action: 'create_participant',
       entityType: 'participants',
       entityId: participantId,
-      details: `Created participant ${participantId} in ${projectId}`,
+      details: projectId
+        ? `Created participant ${participantId} in ${projectId}`
+        : `Created individual participant ${participantId}`,
     });
     return ok(item);
   });

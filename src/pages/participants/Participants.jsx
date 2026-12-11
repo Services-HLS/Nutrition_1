@@ -99,22 +99,23 @@ export default function Participants() {
 
   const filtered = useMemo(() => {
     return participants.filter((p) => {
-      if (!visibleProjectIds.has(p.projectId) && role !== 'admin') return false;
-      if (projectFilter !== 'all' && p.projectId !== projectFilter) return false;
+      if (p.projectId && !visibleProjectIds.has(p.projectId) && role !== 'admin') return false;
+      if (projectFilter === 'individual' && p.projectId) return false;
+      if (projectFilter !== 'all' && projectFilter !== 'individual' && p.projectId !== projectFilter) return false;
       if (statusFilter !== 'all' && p.status !== statusFilter) return false;
       return true;
     });
   }, [participants, projectFilter, statusFilter, visibleProjectIds, role]);
 
-  const projectName = (id) => projects.find((p) => p.id === id)?.name || id;
+  const projectName = (id) => (id ? projects.find((p) => p.id === id)?.name || id : 'Individual');
 
   const openRegister = () => {
     setForm({
       ...EMPTY_FORM,
       projectId:
-        projectFilter !== 'all'
+        projectFilter !== 'all' && projectFilter !== 'individual'
           ? projectFilter
-          : projects.find((p) => p.status === 'active')?.id || '',
+          : '',
     });
     setErrors({});
     setDialogOpen(true);
@@ -124,7 +125,7 @@ export default function Participants() {
     const next = {};
     if (!form.participantId.trim()) next.participantId = 'Participant ID is required';
     if (!form.name.trim()) next.name = 'Name is required';
-    if (!form.projectId) next.projectId = 'Project is required';
+    if (form.projectId === undefined) next.projectId = 'Choose a project or individual';
     const age = Number(form.age);
     if (form.age === '' || Number.isNaN(age) || age < 0 || age > 120) {
       next.age = 'Enter a valid age (0–120)';
@@ -149,7 +150,7 @@ export default function Participants() {
       name: form.name.trim(),
       age: ageNum,
       sex: form.sex,
-      projectId: form.projectId,
+      projectId: form.projectId || null,
       status: form.status,
       activityLevel: form.activityLevel,
       reproductiveStatus: form.sex === 'F' ? form.reproductiveStatus : 'none',
@@ -246,6 +247,7 @@ export default function Participants() {
             onChange={(e) => onProjectFilterChange(e.target.value)}
           >
             <MenuItem value="all">All projects</MenuItem>
+            <MenuItem value="individual">Individual (no project)</MenuItem>
             {projects.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name}
@@ -436,6 +438,7 @@ export default function Participants() {
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
               >
+                <MenuItem value="">Individual (no project)</MenuItem>
                 {projects
                   .filter((p) => p.status === 'active')
                   .map((p) => (

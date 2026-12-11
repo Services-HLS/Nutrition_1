@@ -121,7 +121,7 @@ export default function RecallDetail() {
   }
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title={`Recall ${recall.recallId}`}
         subtitle={`${participant?.name || recall.participantId} · ${formatDate(recall.date)} · Seq ${recall.sequence}`}

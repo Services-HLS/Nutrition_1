@@ -62,7 +62,19 @@ export default function WorkQueue() {
         Monitor drafts, incomplete recalls, flagged participants, and pending approvals after reference changes.
       </Typography>
 
-      <Stack direction="row" flexWrap="wrap" gap={1.5} mb={3}>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 1.5,
+          mb: 3,
+          gridTemplateColumns: {
+            xs: 'repeat(2, minmax(0, 1fr))',
+            sm: 'repeat(3, minmax(0, 1fr))',
+            md: 'repeat(4, minmax(0, 1fr))',
+            lg: 'repeat(7, minmax(0, 1fr))',
+          },
+        }}
+      >
         {[
           ['Total', summary.total],
           ['Draft', summary.draft],
@@ -75,12 +87,14 @@ export default function WorkQueue() {
           <Box
             key={label}
             sx={{
-              px: 2,
+              px: 1.5,
               py: 1,
               border: '1px solid',
               borderColor: 'divider',
               borderRadius: 1,
-              minWidth: 110,
+              minWidth: 0,
+              minHeight: 68,
+              bgcolor: '#fff',
             }}
           >
             <Typography variant="caption" color="text.secondary">
@@ -89,7 +103,7 @@ export default function WorkQueue() {
             <Typography variant="h6">{loading ? '…' : value ?? 0}</Typography>
           </Box>
         ))}
-      </Stack>
+      </Box>
 
       <DietCalPanel title="Open work">
         <Stack

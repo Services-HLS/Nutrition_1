@@ -113,7 +113,7 @@ export default function DietDiversity() {
   );
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title="Diet Diversity"
         subtitle="Group-count score from configured minimum grams per food group"

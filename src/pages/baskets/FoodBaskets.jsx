@@ -75,7 +75,7 @@ export default function FoodBaskets() {
     return baskets.filter((b) => b.projectId === projectFilter);
   }, [baskets, projectFilter]);
 
-  const projectName = (id) => projects.find((p) => p.id === id)?.name || id || '—';
+  const projectName = (id) => (id ? projects.find((p) => p.id === id)?.name || id : 'Individual');
 
   const openCreate = () => {
     setForm({
@@ -92,7 +92,7 @@ export default function FoodBaskets() {
   const validate = () => {
     const next = {};
     if (!form.name.trim()) next.name = 'Basket name is required';
-    if (!form.projectId) next.projectId = 'Project is required';
+    // Project is optional for individual basket calculations.
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -102,7 +102,7 @@ export default function FoodBaskets() {
     setSaving(true);
     const res = await api.createBasket({
       name: form.name.trim(),
-      projectId: form.projectId,
+      projectId: form.projectId || null,
       items: [],
     });
     setSaving(false);
@@ -262,12 +262,13 @@ export default function FoodBaskets() {
               fullWidth
             />
             <FormControl fullWidth error={!!errors.projectId}>
-              <InputLabel>Project</InputLabel>
+              <InputLabel>Project (optional)</InputLabel>
               <Select
-                label="Project"
+                label="Project (optional)"
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
               >
+                <MenuItem value="">Individual (no project)</MenuItem>
                 {projects.map((p) => (
                   <MenuItem key={p.id} value={p.id}>
                     {p.name}

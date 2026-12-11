@@ -10,28 +10,30 @@ export default function DietCalPanel({
   actions,
   collapsible = false,
   defaultExpanded = true,
+  toggleOnHeader = true,
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const headerToggles = collapsible && toggleOnHeader;
 
   return (
     <Box className="dc-panel" sx={sx}>
       {title && (
         <Box
           className="dc-panel-header"
-          onClick={collapsible ? () => setExpanded((v) => !v) : undefined}
+          onClick={headerToggles ? () => setExpanded((v) => !v) : undefined}
           sx={{
             display: 'flex',
             alignItems: 'center',
             gap: 1,
             flexWrap: 'wrap',
-            cursor: collapsible ? 'pointer' : 'default',
-            userSelect: collapsible ? 'none' : 'auto',
+            cursor: headerToggles ? 'pointer' : 'default',
+            userSelect: headerToggles ? 'none' : 'auto',
           }}
-          role={collapsible ? 'button' : undefined}
+          role={headerToggles ? 'button' : undefined}
           aria-expanded={collapsible ? expanded : undefined}
-          tabIndex={collapsible ? 0 : undefined}
+          tabIndex={headerToggles ? 0 : undefined}
           onKeyDown={
-            collapsible
+            headerToggles
               ? (e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -59,28 +61,44 @@ export default function DietCalPanel({
             </Box>
           ) : null}
           {collapsible && (
-            <IconButton
-              size="small"
+            <Box
+              component="button"
+              type="button"
               aria-label={expanded ? 'Hide section' : 'Show section'}
+              aria-expanded={expanded}
               onClick={(e) => {
                 e.stopPropagation();
                 setExpanded((v) => !v);
               }}
               sx={{
-                color: '#fff',
-                p: 0.35,
                 ml: 'auto',
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.16)', color: '#fff' },
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 0.5,
+                border: '1px solid rgba(255,255,255,0.45)',
+                bgcolor: 'rgba(255,255,255,0.12)',
+                color: '#fff',
+                borderRadius: 1.5,
+                px: 1,
+                py: 0.35,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontWeight: 700,
+                fontSize: '0.78rem',
+                lineHeight: 1.2,
+                flexShrink: 0,
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.22)' },
               }}
             >
+              {expanded ? 'Hide' : 'Show'}
               <ExpandMoreIcon
                 sx={{
-                  fontSize: 22,
+                  fontSize: 20,
                   transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
                   transition: 'transform 0.2s ease',
                 }}
               />
-            </IconButton>
+            </Box>
           )}
         </Box>
       )}

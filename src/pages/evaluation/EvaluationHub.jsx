@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -16,7 +16,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
-import RestaurantMenuOutlinedIcon from '@mui/icons-material/RestaurantMenuOutlined';
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
 import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import PlaylistAddCheckOutlinedIcon from '@mui/icons-material/PlaylistAddCheckOutlined';
@@ -25,28 +25,31 @@ import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import FastfoodOutlinedIcon from '@mui/icons-material/FastfoodOutlined';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import PageHeader from '../../components/common/PageHeader.jsx';
 import DietCalPanel from '../../components/common/DietCalPanel.jsx';
 import {
   EVALUATION_MODES,
-  EVALUATION_PURPOSES,
+  EVALUATION_WORKFLOWS,
 } from '../../data/workflowConstants.js';
 
-const STEPS = ['Purpose', 'Mode', 'Start'];
+const STEPS = ['Workflow', 'Mode', 'Start'];
 
-const PURPOSE_ICONS = {
-  individual: PersonOutlinedIcon,
-  menu: RestaurantMenuOutlinedIcon,
-  food_list: ListAltOutlinedIcon,
-  recipe: MenuBookOutlinedIcon,
+const WORKFLOW_ICONS = {
+  individual_dietary: PersonOutlinedIcon,
+  project_dietary: FolderOutlinedIcon,
+  individual_composition: MenuBookOutlinedIcon,
+  project_composition: Inventory2OutlinedIcon,
 };
 
 const MODE_ICONS = {
   '24h_recall': ScheduleOutlinedIcon,
+  full_day: AssessmentOutlinedIcon,
   food_frequency: AssessmentOutlinedIcon,
   menu_day: FastfoodOutlinedIcon,
   food_list_score: ListAltOutlinedIcon,
   recipe_calc: CalculateOutlinedIcon,
+  basket_calc: Inventory2OutlinedIcon,
 };
 
 function ChoiceCard({ selected, title, description, icon: Icon, onClick, accent = 'purple' }) {
@@ -66,11 +69,7 @@ function ChoiceCard({ selected, title, description, icon: Icon, onClick, accent 
         borderRadius: 2.5,
         border: '1.5px solid',
         borderColor: selected ? (accent === 'green' ? 'secondary.main' : 'primary.main') : 'divider',
-        bgcolor: selected
-          ? accent === 'green'
-            ? 'success.light'
-            : 'info.light'
-          : '#fff',
+        bgcolor: selected ? (accent === 'green' ? 'success.light' : 'info.light') : '#fff',
         px: 1.75,
         py: 1.75,
         fontFamily: 'inherit',
@@ -91,11 +90,7 @@ function ChoiceCard({ selected, title, description, icon: Icon, onClick, accent 
           width: 44,
           height: 44,
           borderRadius: '12px',
-          bgcolor: selected
-            ? accent === 'green'
-              ? 'secondary.main'
-              : 'primary.main'
-            : undefined,
+          bgcolor: selected ? (accent === 'green' ? 'secondary.main' : 'primary.main') : undefined,
           color: selected ? '#fff !important' : undefined,
         }}
       >
@@ -126,22 +121,34 @@ function ChoiceCard({ selected, title, description, icon: Icon, onClick, accent 
 
 export default function EvaluationHub() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const theme = useTheme();
   const isXs = useMediaQuery(theme.breakpoints.down('sm'));
-  const [activeStep, setActiveStep] = useState(0);
-  const [purposeId, setPurposeId] = useState('');
+  const requestedWorkflow = searchParams.get('workflow') || '';
+  const initialWorkflow = EVALUATION_WORKFLOWS.some((w) => w.id === requestedWorkflow)
+    ? requestedWorkflow
+    : '';
+  const [activeStep, setActiveStep] = useState(initialWorkflow ? 1 : 0);
+  const [workflowId, setWorkflowId] = useState(initialWorkflow);
   const [modeId, setModeId] = useState('');
 
+  useEffect(() => {
+    if (!initialWorkflow) return;
+    setWorkflowId(initialWorkflow);
+    setActiveStep(1);
+    setModeId('');
+  }, [initialWorkflow]);
+
   const modes = useMemo(
-    () => EVALUATION_MODES.filter((m) => m.purposeId === purposeId),
-    [purposeId]
+    () => EVALUATION_MODES.filter((m) => m.workflowId === workflowId),
+    [workflowId]
   );
 
-  const selectedPurpose = EVALUATION_PURPOSES.find((p) => p.id === purposeId);
+  const selectedWorkflow = EVALUATION_WORKFLOWS.find((w) => w.id === workflowId);
   const selectedMode = EVALUATION_MODES.find((m) => m.id === modeId);
 
   const canNext =
-    (activeStep === 0 && purposeId) ||
+    (activeStep === 0 && workflowId) ||
     (activeStep === 1 && modeId) ||
     activeStep === 2;
 
@@ -149,15 +156,17 @@ export default function EvaluationHub() {
     if (!selectedMode) return;
     const sep = selectedMode.path.includes('?') ? '&' : '?';
     navigate(
-      `${selectedMode.path}${sep}purpose=${encodeURIComponent(purposeId)}&mode=${encodeURIComponent(modeId)}`
+      `${selectedMode.path}${sep}workflow=${encodeURIComponent(workflowId)}&mode=${encodeURIComponent(
+        selectedMode.id === 'full_day' ? 'fullday' : selectedMode.id === '24h_recall' ? 'mealwise' : selectedMode.id
+      )}`
     );
   };
 
   return (
-    <Box>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title="Start evaluation"
-        subtitle="Choose what you want to evaluate, then pick a workflow mode. All paths use sample data on this frontend."
+        subtitle="Choose an evaluation workflow, select its mode, then open the workspace."
         icon={<PlaylistAddCheckOutlinedIcon sx={{ fontSize: 18, color: '#fff' }} />}
         breadcrumbs={[
           { label: 'Dashboard', to: '/dashboard' },
@@ -182,35 +191,15 @@ export default function EvaluationHub() {
             orientation={isXs ? 'vertical' : 'horizontal'}
             alternativeLabel={!isXs}
             sx={{
-              '& .MuiStepConnector-line': {
-                borderColor: 'divider',
-                borderTopWidth: 2,
-              },
+              '& .MuiStepConnector-line': { borderColor: 'divider', borderTopWidth: 2 },
               '& .MuiStepConnector-root.Mui-active .MuiStepConnector-line, & .MuiStepConnector-root.Mui-completed .MuiStepConnector-line':
-                {
-                  borderColor: 'secondary.main',
-                },
-              '& .MuiStepIcon-root': {
-                color: 'divider',
-                fontSize: 28,
-              },
-              '& .MuiStepIcon-root.Mui-active': {
-                color: 'primary.main',
-              },
-              '& .MuiStepIcon-root.Mui-completed': {
-                color: 'secondary.main',
-              },
-              '& .MuiStepLabel-label': {
-                fontWeight: 650,
-                fontSize: '0.8rem',
-                mt: 0.75,
-              },
-              '& .MuiStepLabel-label.Mui-active': {
-                color: 'primary.dark',
-              },
-              '& .MuiStepLabel-label.Mui-completed': {
-                color: 'secondary.dark',
-              },
+                { borderColor: 'secondary.main' },
+              '& .MuiStepIcon-root': { color: 'divider', fontSize: 28 },
+              '& .MuiStepIcon-root.Mui-active': { color: 'primary.main' },
+              '& .MuiStepIcon-root.Mui-completed': { color: 'secondary.main' },
+              '& .MuiStepLabel-label': { fontWeight: 650, fontSize: '0.8rem', mt: 0.75 },
+              '& .MuiStepLabel-label.Mui-active': { color: 'primary.dark' },
+              '& .MuiStepLabel-label.Mui-completed': { color: 'secondary.dark' },
             }}
           >
             {STEPS.map((label) => (
@@ -225,10 +214,10 @@ export default function EvaluationHub() {
           <Stack spacing={1.75}>
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 750, color: 'primary.dark' }}>
-                What do you want to evaluate?
+                Choose an evaluation workflow
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Pick one purpose to continue. You can change it later by going back.
+                Select one of the four research workflows to continue.
               </Typography>
             </Box>
             <Box
@@ -238,17 +227,17 @@ export default function EvaluationHub() {
                 gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
               }}
             >
-              {EVALUATION_PURPOSES.map((p) => {
-                const Icon = PURPOSE_ICONS[p.id] || PlaylistAddCheckOutlinedIcon;
+              {EVALUATION_WORKFLOWS.map((workflow) => {
+                const Icon = WORKFLOW_ICONS[workflow.id] || PlaylistAddCheckOutlinedIcon;
                 return (
                   <ChoiceCard
-                    key={p.id}
-                    selected={purposeId === p.id}
-                    title={p.label}
-                    description={p.description}
+                    key={workflow.id}
+                    selected={workflowId === workflow.id}
+                    title={workflow.label}
+                    description={workflow.description}
                     icon={Icon}
                     onClick={() => {
-                      setPurposeId(p.id);
+                      setWorkflowId(workflow.id);
                       setModeId('');
                     }}
                   />
@@ -271,16 +260,16 @@ export default function EvaluationHub() {
                   Select workflow mode
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Modes available for the purpose you chose.
+                  Modes available for the selected workflow.
                 </Typography>
               </Box>
-              {selectedPurpose && (
+              {selectedWorkflow && (
                 <Chip
                   size="small"
                   color="primary"
                   icon={<CheckCircleIcon />}
-                  label={selectedPurpose.label}
-                  sx={{ fontWeight: 650 }}
+                  label={selectedWorkflow.label}
+                  sx={{ fontWeight: 650, maxWidth: '100%' }}
                 />
               )}
             </Stack>
@@ -295,7 +284,7 @@ export default function EvaluationHub() {
                 const Icon = MODE_ICONS[m.id] || PlaylistAddCheckOutlinedIcon;
                 return (
                   <ChoiceCard
-                    key={m.id}
+                    key={`${m.id}-${m.path}`}
                     selected={modeId === m.id}
                     title={m.label}
                     description={m.description}
@@ -305,6 +294,11 @@ export default function EvaluationHub() {
                   />
                 );
               })}
+              {modes.length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  Choose a workflow first.
+                </Typography>
+              )}
             </Box>
           </Stack>
         )}
@@ -337,17 +331,17 @@ export default function EvaluationHub() {
                 }}
               >
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650 }}>
-                  PURPOSE
+                  WORKFLOW
                 </Typography>
                 <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mt: 0.75 }}>
                   <Box className="gi-account-icon">
                     {(() => {
-                      const Icon = PURPOSE_ICONS[purposeId] || PlaylistAddCheckOutlinedIcon;
+                      const Icon = WORKFLOW_ICONS[workflowId] || PlaylistAddCheckOutlinedIcon;
                       return <Icon sx={{ fontSize: 20 }} />;
                     })()}
                   </Box>
-                  <Typography sx={{ fontWeight: 750, color: 'primary.dark' }}>
-                    {selectedPurpose?.label}
+                  <Typography sx={{ fontWeight: 750, color: 'primary.dark', overflowWrap: 'anywhere' }}>
+                    {selectedWorkflow?.label}
                   </Typography>
                 </Stack>
               </Box>
@@ -364,21 +358,18 @@ export default function EvaluationHub() {
                   MODE
                 </Typography>
                 <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mt: 0.75 }}>
-                  <Box
-                    className="gi-account-icon"
-                    sx={{ bgcolor: 'secondary.main', color: '#fff !important' }}
-                  >
+                  <Box className="gi-account-icon" sx={{ bgcolor: 'secondary.main', color: '#fff !important' }}>
                     {(() => {
                       const Icon = MODE_ICONS[modeId] || PlaylistAddCheckOutlinedIcon;
                       return <Icon sx={{ fontSize: 20 }} />;
                     })()}
                   </Box>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 750, color: 'secondary.dark' }}>
+                    <Typography sx={{ fontWeight: 750, color: 'secondary.dark', overflowWrap: 'anywhere' }}>
                       {selectedMode?.label}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Opens {selectedMode?.path}
+                      Opens the selected workspace
                     </Typography>
                   </Box>
                 </Stack>
@@ -405,12 +396,7 @@ export default function EvaluationHub() {
           spacing={1.5}
           flexWrap="wrap"
           useFlexGap
-          sx={{
-            mt: 3,
-            pt: 2,
-            borderTop: '1px solid',
-            borderColor: 'divider',
-          }}
+          sx={{ mt: 3, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}
         >
           <Button
             startIcon={<ArrowBackIcon />}

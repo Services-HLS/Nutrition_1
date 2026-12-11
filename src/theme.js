@@ -166,8 +166,8 @@ const theme = createTheme({
     MuiTable: {
       styleOverrides: {
         root: {
-          width: 'max-content',
-          minWidth: '100%',
+          width: '100%',
+          minWidth: 'max-content',
           tableLayout: 'auto',
         },
       },
@@ -243,8 +243,7 @@ const theme = createTheme({
           borderRadius: 14,
           border: `1px solid ${BORDER}`,
           margin: 16,
-          width: 'calc(100% - 32px)',
-          maxWidth: '100%',
+          maxWidth: 'calc(100% - 32px)',
         },
       },
     },

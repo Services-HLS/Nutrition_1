@@ -7,7 +7,10 @@ import theme from './theme.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { DataProvider } from './context/DataContext.jsx';
 import App from './App.jsx';
+import { startSystemPropSync } from './utils/applySystemProps.js';
 import './index.css';
+
+startSystemPropSync();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

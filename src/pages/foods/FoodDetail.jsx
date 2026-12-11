@@ -71,7 +71,7 @@ export default function FoodDetail() {
 
   if (!food) {
     return (
-      <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', minWidth: 0 }}>
+      <Box sx={{ width: '100%', minWidth: 0 }}>
         <Alert severity="warning" sx={{ mb: 2 }}>
           Food not found ({foodId}).
         </Alert>
@@ -83,7 +83,7 @@ export default function FoodDetail() {
   }
 
   return (
-    <Box sx={{ maxWidth: 1100, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
         title={food.name}
         subtitle={`${food.code} · ${group?.name || food.foodGroupId || '—'} · Source ${food.source || '—'} · v${food.sourceVersion || meta.referenceVersion || '—'}`}

@@ -2,6 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { useAuth } from '../../context/AuthContext.jsx';
 import LoadingBlock from '../common/LoadingBlock.jsx';
+import AccessDenied from '../common/AccessDenied.jsx';
 
 /**
  * @param {{
@@ -26,7 +27,7 @@ export default function ProtectedRoute({ children, roles }) {
   }
 
   if (roles?.length && role && !roles.includes(role)) {
-    return <Navigate to="/dashboard" replace />;
+    return <AccessDenied pathname={location.pathname} />;
   }
 
   return children;

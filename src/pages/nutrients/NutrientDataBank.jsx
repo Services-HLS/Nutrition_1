@@ -129,7 +129,7 @@ export default function NutrientDataBank() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', width: '100%', minWidth: 0 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
       <DietCalPanel
         title={`Nutrients · Version ${meta.referenceVersion || '—'}`}
         sx={{ mb: 2 }}

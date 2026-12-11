@@ -5,6 +5,10 @@ import {
   Box,
   Button,
   Chip,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
   Stack,
   Table,
   TableBody,
@@ -24,6 +28,47 @@ import {
 } from '../../services/calculation.js';
 import { formatNutrientValue } from '../../utils/formatters.js';
 
+function PaperAssign({ projects, assignProjectId, setAssignProjectId, assigning, onAssign }) {
+  return (
+    <Box
+      sx={{
+        p: { xs: 1.5, sm: 2 },
+        border: '1px solid',
+        borderColor: 'divider',
+        borderRadius: 2,
+        bgcolor: '#fff',
+      }}
+    >
+      <Typography variant="h6" sx={{ mb: 0.5 }}>
+        Add to a project
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        This participant was analysed individually. Add them to a project when needed.
+      </Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
+        <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 240 }, width: { xs: '100%', sm: 'auto' } }}>
+          <InputLabel id="assign-prj">Project</InputLabel>
+          <Select
+            labelId="assign-prj"
+            label="Project"
+            value={assignProjectId}
+            onChange={(e) => setAssignProjectId(e.target.value)}
+          >
+            {projects.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <Button variant="contained" onClick={onAssign} disabled={assigning}>
+          {assigning ? 'Adding…' : 'Add to project'}
+        </Button>
+      </Stack>
+    </Box>
+  );
+}
+
 export default function ParticipantDetail() {
   const { id: participantId } = useParams();
   const navigate = useNavigate();
@@ -39,6 +84,9 @@ export default function ParticipantDetail() {
   const [nutrients, setNutrients] = useState([]);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [projects, setProjects] = useState([]);
+  const [assignProjectId, setAssignProjectId] = useState('');
+  const [assigning, setAssigning] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,7 +118,11 @@ export default function ParticipantDetail() {
     if (partRes.data.projectId) {
       const projRes = await api.getProject(partRes.data.projectId);
       if (!projRes.error) setProject(projRes.data);
+    } else {
+      setProject(null);
     }
+    const projList = await api.getProjects();
+    if (!projList.error) setProjects((projList.data || []).filter((p) => p.status === 'active'));
     setLoading(false);
   }, [enqueueSnackbar, participantId]);
 
@@ -246,7 +298,7 @@ export default function ParticipantDetail() {
           <Button
             variant="contained"
             component={RouterLink}
-            to={`/reports?participantId=${participant.participantId}&projectId=${participant.projectId}`}
+            to={`/reports?participantId=${participant.participantId}${participant.projectId ? `&projectId=${participant.projectId}` : ''}`}
             sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Nutrient report
@@ -255,6 +307,35 @@ export default function ParticipantDetail() {
       </Stack>
 
       <Stack spacing={3}>
+        {!participant.projectId && (
+          <PaperAssign
+            projects={projects}
+            assignProjectId={assignProjectId}
+            setAssignProjectId={setAssignProjectId}
+            assigning={assigning}
+            onAssign={async () => {
+              if (!assignProjectId) {
+                enqueueSnackbar('Choose a project first', { variant: 'warning' });
+                return;
+              }
+              setAssigning(true);
+              const res = await api.updateParticipant(participant.participantId, { projectId: assignProjectId });
+              if (!res.error) {
+                for (const recall of recalls) {
+                  await api.updateRecall(recall.recallId, { projectId: assignProjectId });
+                }
+              }
+              setAssigning(false);
+              if (res.error) {
+                enqueueSnackbar(res.error.message, { variant: 'error' });
+                return;
+              }
+              enqueueSnackbar('Participant added to the project', { variant: 'success' });
+              await load();
+              if (typeof refresh === 'function') refresh();
+            }}
+          />
+        )}
         <Box>
           <Typography variant="h6" mb={1}>
             Adequacy vs RDA (avg / day)

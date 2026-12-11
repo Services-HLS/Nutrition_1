@@ -504,7 +504,7 @@ export default function Reports() {
                 Incomplete nutrients: {projectTotals.missingNutrientCodes.length}
               </Alert>
             </Stack>
-            <Box height={300}>
+            <Box sx={{ height: 300, width: '100%', minWidth: 0 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={projectChartData}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -798,7 +798,7 @@ export default function Reports() {
           {rdaProfileMeta?.lifeStage || '—'}. Observed values use average daily intake (participant)
           or mean of participant averages (project).
         </Typography>
-        <Box height={{ xs: 260, sm: 300 }} mb={2} sx={{ width: '100%', minWidth: 0 }}>
+        <Box sx={{ height: { xs: 260, sm: 300 }, mb: 2, width: '100%', minWidth: 0 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={vsRdaRows.map((r) => ({
