@@ -39,6 +39,60 @@ export const EVALUATION_WORKFLOWS = [
   },
 ];
 
+/** BRD §5.1 Step 3 — evaluation purpose. */
+export const EVALUATION_PURPOSE_OPTIONS = [
+  {
+    id: 'dietary',
+    label: 'Dietary Intake Evaluation',
+    description:
+      'Assess cleaned 24-hour recall / intake data for an individual or a multi-participant survey project.',
+  },
+  {
+    id: 'composition',
+    label: 'Recipe / Food Basket / Food List Evaluation',
+    description:
+      'Evaluate nutrient and food-group composition of recipes, baskets or curated food lists.',
+  },
+];
+
+/** BRD §5.1 Step 4 — Individual vs Project / Survey mode. */
+export const EVALUATION_SCOPE_OPTIONS = [
+  {
+    id: 'individual',
+    label: 'Individual Evaluation',
+    description: 'A standalone record (one participant, recipe, basket or food list).',
+  },
+  {
+    id: 'project',
+    label: 'Project / Survey Evaluation',
+    description: 'Multiple related records under a project (participants, recipes, baskets or lists).',
+  },
+];
+
+/** Map BRD purpose × scope → internal workflow id. */
+export function resolveWorkflowId(purposeId, scopeId) {
+  if (purposeId === 'dietary' && scopeId === 'individual') return 'individual_dietary';
+  if (purposeId === 'dietary' && scopeId === 'project') return 'project_dietary';
+  if (purposeId === 'composition' && scopeId === 'individual') return 'individual_composition';
+  if (purposeId === 'composition' && scopeId === 'project') return 'project_composition';
+  return '';
+}
+
+export function purposeAndScopeFromWorkflow(workflowId) {
+  switch (workflowId) {
+    case 'individual_dietary':
+      return { purposeId: 'dietary', scopeId: 'individual' };
+    case 'project_dietary':
+      return { purposeId: 'dietary', scopeId: 'project' };
+    case 'individual_composition':
+      return { purposeId: 'composition', scopeId: 'individual' };
+    case 'project_composition':
+      return { purposeId: 'composition', scopeId: 'project' };
+    default:
+      return { purposeId: '', scopeId: '' };
+  }
+}
+
 export const EVALUATION_PURPOSES = [
   {
     id: 'individual',
@@ -84,14 +138,48 @@ export const EVALUATION_PURPOSES = [
   },
 ];
 
+/** BRD household measure size variations (four sizes). */
+export const MEASURE_SIZE_VARIATIONS = [
+  { id: 'small', label: 'Small' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'large', label: 'Large' },
+  { id: 'standard', label: 'Standard' },
+];
+
+/** BRD §5.2 quantity bounds — numeric field only (0.1 to maximum). */
+export const QUANTITY_MIN = 0.1;
+export const QUANTITY_MAX = 99999;
+
+/** Step 2 of the evaluation entry point — new vs resume. */
+export const EVALUATION_WORK_OPTIONS = [
+  {
+    id: 'new',
+    label: 'Start new evaluation',
+    description: 'Begin a new dietary intake or recipe / basket / food-list evaluation.',
+  },
+  {
+    id: 'resume',
+    label: 'Resume existing work',
+    description: 'Open an authorized project or continue an individual evaluation already in progress.',
+  },
+];
+
+/**
+ * Continue-step options by purpose × mode (after §5.1 purpose and mode selection).
+ * Individual dietary: meal-wise OR full-day only (§5.2).
+ * Project dietary: project setup, then manual entry OR bulk import (§5.3).
+ * Individual composition: recipe / basket / food list (§5.4).
+ * Project composition: project setup, record types, or import (§5.5).
+ */
 export const EVALUATION_MODES = [
   {
     id: '24h_recall',
     purposeId: 'individual',
     workflowId: 'individual_dietary',
-    label: '24-hour dietary recall (meal-wise)',
+    label: 'Meal-wise entry',
     path: '/food-entry?mode=mealwise',
-    description: 'Enter foods by meal. Meal-wise recall requires at least two meals before completion.',
+    description:
+      'Enter foods by meal/eating occasion. At least two meals are required before completion.',
   },
   {
     id: 'full_day',
@@ -105,9 +193,17 @@ export const EVALUATION_MODES = [
     id: 'project_setup',
     purposeId: 'project_survey',
     workflowId: 'project_dietary',
-    label: 'Open / create dietary project',
+    label: 'Project setup & participant register',
     path: '/projects',
-    description: 'Set up project, collaborators and participant register.',
+    description: 'Create or select a project, collaborators, and participant register.',
+  },
+  {
+    id: 'project_manual_entry',
+    purposeId: 'project_survey',
+    workflowId: 'project_dietary',
+    label: 'Enter dietary records manually',
+    path: '/food-entry?mode=mealwise',
+    description: 'Enter cleaned recall foods for project participants (meal-wise or full-day on the entry page).',
   },
   {
     id: 'project_import',
@@ -115,29 +211,21 @@ export const EVALUATION_MODES = [
     workflowId: 'project_dietary',
     label: 'Bulk import dietary records',
     path: '/import',
-    description: 'Map CSV/XLSX columns and import participant/recall/entry rows.',
-  },
-  {
-    id: 'project_analysis',
-    purposeId: 'project_survey',
-    workflowId: 'project_dietary',
-    label: 'Project nutrient analysis',
-    path: '/analysis/nutrients',
-    description: 'Review aggregated nutrient and food-group results for the project.',
+    description: 'Map CSV/XLSX columns to participant, recall, meal, food and quantity fields.',
   },
   {
     id: 'recipe_calc',
     purposeId: 'composition_individual',
     workflowId: 'individual_composition',
-    label: 'Recipe calculator',
+    label: 'Recipe',
     path: '/recipes',
-    description: 'Add ingredients, yield and compute per-serving nutrients.',
+    description: 'Add ingredients with edible quantities and compute composition.',
   },
   {
     id: 'basket_calc',
     purposeId: 'composition_individual',
     workflowId: 'individual_composition',
-    label: 'Food basket calculator',
+    label: 'Food basket',
     path: '/baskets',
     description: 'Build a basket of foods with quantities and nutrient totals.',
   },
@@ -145,59 +233,66 @@ export const EVALUATION_MODES = [
     id: 'food_list_score',
     purposeId: 'composition_individual',
     workflowId: 'individual_composition',
-    label: 'Food list nutrient score',
+    label: 'Food list',
     path: '/food-lists',
-    description: 'Create or open a food list and run nutrient totals.',
+    description: 'Create or open a food list and run nutrient / food-group totals.',
   },
   {
     id: 'composition_project_setup',
     purposeId: 'composition_project',
     workflowId: 'project_composition',
-    label: 'Composition project workspace',
+    label: 'Project setup & record register',
     path: '/projects',
-    description: 'Create/select a project that holds multiple recipes, baskets or lists.',
+    description: 'Create or select a project for a collection of recipes, baskets or food lists.',
+  },
+  {
+    id: 'composition_project_recipes',
+    purposeId: 'composition_project',
+    workflowId: 'project_composition',
+    label: 'Recipes',
+    path: '/recipes',
+    description: 'Open or create recipe records in the project collection.',
+  },
+  {
+    id: 'composition_project_baskets',
+    purposeId: 'composition_project',
+    workflowId: 'project_composition',
+    label: 'Food baskets',
+    path: '/baskets',
+    description: 'Open or create food-basket records in the project collection.',
+  },
+  {
+    id: 'composition_project_lists',
+    purposeId: 'composition_project',
+    workflowId: 'project_composition',
+    label: 'Food lists',
+    path: '/food-lists',
+    description: 'Open or create food-list records in the project collection.',
   },
   {
     id: 'composition_project_import',
     purposeId: 'composition_project',
     workflowId: 'project_composition',
-    label: 'Import recipe / basket / list pack',
+    label: 'Enter or import contents',
     path: '/import',
-    description: 'Bulk-import structured composition records into the project.',
-  },
-  {
-    id: 'food_frequency',
-    purposeId: 'individual',
-    workflowId: 'individual_dietary',
-    label: 'Food frequency / list intake',
-    path: '/food-lists',
-    description: 'Attach a food list and quantities for frequency-style evaluation.',
-  },
-  {
-    id: 'menu_day',
-    purposeId: 'menu',
-    workflowId: 'individual_dietary',
-    label: 'Single-day menu',
-    path: '/food-entry?mode=menu',
-    description: 'Build a one-day institutional or household menu.',
+    description: 'Bulk-import structured recipe, basket or food-list records.',
   },
 ];
 
-/** Quantity unit options for food entry (BRD: numeric + unit dropdown). */
+/**
+ * Quantity unit options for food entry (BRD §5.2).
+ * Universe is closed — no “Others” option. Backend converts all to edible grams.
+ */
 export const QUANTITY_UNITS = [
-  { id: 'g', label: 'Gram (g)', kind: 'mass', toGrams: 1 },
+  { id: 'g', label: 'Grams (g)', kind: 'mass', toGrams: 1 },
   { id: 'kg', label: 'Kilogram (kg)', kind: 'mass', toGrams: 1000 },
-  { id: 'ml', label: 'Millilitre (ml)', kind: 'volume', toGrams: 1 },
-  { id: 'l', label: 'Litre (L)', kind: 'volume', toGrams: 1000 },
-  { id: 'tsp', label: 'Teaspoon', kind: 'household', toGrams: null },
-  { id: 'tbsp', label: 'Tablespoon', kind: 'household', toGrams: null },
-  { id: 'cup', label: 'Cup / katori', kind: 'household', toGrams: null },
-  { id: 'piece', label: 'Piece / number', kind: 'count', toGrams: null },
-  { id: 'serving', label: 'Serving', kind: 'count', toGrams: null },
-  { id: 'bowl', label: 'Bowl', kind: 'household', toGrams: null },
-  { id: 'glass', label: 'Glass', kind: 'household', toGrams: null },
-  { id: 'pinch', label: 'Pinch', kind: 'household', toGrams: null },
-  { id: 'handful', label: 'Handful', kind: 'household', toGrams: null },
+  { id: 'cup', label: 'Cup / measuring cup', kind: 'household', toGrams: null },
+  { id: 'piece_small', label: 'Piece — small', kind: 'count', toGrams: null, sizeVariation: 'small' },
+  { id: 'piece_medium', label: 'Piece — medium', kind: 'count', toGrams: null, sizeVariation: 'medium' },
+  { id: 'piece_large', label: 'Piece — large', kind: 'count', toGrams: null, sizeVariation: 'large' },
+  { id: 'piece_standard', label: 'Piece — standard', kind: 'count', toGrams: null, sizeVariation: 'standard' },
+  { id: 'tbsp', label: 'Tablespoon (tbsp)', kind: 'household', toGrams: null },
+  { id: 'tsp', label: 'Teaspoon (tsp)', kind: 'household', toGrams: null },
 ];
 
 export const ACTIVITY_LEVELS = [
@@ -212,16 +307,31 @@ export const REPRODUCTIVE_STATUS = [
   { id: 'lactating', label: 'Lactating' },
 ];
 
+/** BRD 5.8 / 8.2 — original inputs, analysed results, combined, and reference subset. */
 export const EXPORT_CLASSES = [
   {
-    id: 'study_analysis',
-    label: 'Class A — Study / analysis export',
-    description: 'Participant, recall, entry, and calculated nutrient rows for research analysis.',
+    id: 'original_inputs',
+    label: 'Class A — Original inputs',
+    description:
+      'Original participant/recall/food-entry (or recipe/basket/list) inputs: names, quantities, units, source identifiers and mappings.',
+  },
+  {
+    id: 'analysed_results',
+    label: 'Class B — Analysed results',
+    description:
+      'Analysed nutrient, food-group and adequacy (% of recommendation / shortfall) results, with joinable identifiers.',
+  },
+  {
+    id: 'combined',
+    label: 'Combined (Class A + B)',
+    description:
+      'Joinable pack: original food entries together with calculated nutrient, food-group and adequacy result tables.',
   },
   {
     id: 'reference_pack',
-    label: 'Class B — Reference data pack',
-    description: 'Foods, nutrients, groups, and household measures for reference sharing.',
+    label: 'Reference food subset',
+    description:
+      'Selected reference foods, nutrients, food groups and household measures (site/project-specific lists).',
   },
 ];
 
@@ -246,7 +356,8 @@ export const WIP_STATUSES = [
  */
 export function quantityToGrams(quantity, unitId, measure) {
   const q = Number(quantity);
-  if (!Number.isFinite(q) || q <= 0) return null;
+  if (!Number.isFinite(q) || q < QUANTITY_MIN) return null;
+  if (q > QUANTITY_MAX) return null;
   const unit = QUANTITY_UNITS.find((u) => u.id === unitId);
   if (!unit) return null;
   if (unit.toGrams != null) return q * unit.toGrams;
@@ -255,4 +366,32 @@ export function quantityToGrams(quantity, unitId, measure) {
     return q * Number(measure.edibleGrams) * (Number.isFinite(mult) ? mult : 1);
   }
   return null;
+}
+
+/** Clamp BRD numeric quantity to allowed range; empty string preserved while typing. */
+export function clampQuantityInput(raw) {
+  if (raw === '' || raw == null) return raw;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return raw;
+  if (n < 0) return '0';
+  if (n > QUANTITY_MAX) return String(QUANTITY_MAX);
+  return raw;
+}
+
+/** Prefer a household measure matching unit / size variation for a food. */
+export function findMeasureForUnit(measures, foodId, unitId) {
+  const unit = QUANTITY_UNITS.find((u) => u.id === unitId);
+  const list = (measures || []).filter((m) => m.foodId === foodId);
+  if (!list.length) return null;
+  if (unit?.sizeVariation) {
+    const bySize =
+      list.find((m) => m.sizeVariation === unit.sizeVariation) ||
+      list.find((m) => String(m.name || '').toLowerCase().includes(unit.sizeVariation));
+    if (bySize) return bySize;
+  }
+  const byUnitType =
+    list.find((m) => m.unitType === unitId) ||
+    list.find((m) => unitId?.startsWith('piece') && String(m.unitType || '').includes('piece')) ||
+    list.find((m) => m.unitType === unit?.id?.replace('piece_', ''));
+  return byUnitType || list[0] || null;
 }

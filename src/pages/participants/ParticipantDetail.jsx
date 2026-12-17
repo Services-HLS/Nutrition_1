@@ -18,7 +18,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import BackButton from '../../components/common/BackButton.jsx';
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
@@ -41,9 +41,6 @@ function PaperAssign({ projects, assignProjectId, setAssignProjectId, assigning,
     >
       <Typography variant="h6" sx={{ mb: 0.5 }}>
         Add to a project
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        This participant was analysed individually. Add them to a project when needed.
       </Typography>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ xs: 'stretch', sm: 'center' }}>
         <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 240 }, width: { xs: '100%', sm: 'auto' } }}>
@@ -84,9 +81,6 @@ export default function ParticipantDetail() {
   const [nutrients, setNutrients] = useState([]);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [projects, setProjects] = useState([]);
-  const [assignProjectId, setAssignProjectId] = useState('');
-  const [assigning, setAssigning] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -118,11 +112,7 @@ export default function ParticipantDetail() {
     if (partRes.data.projectId) {
       const projRes = await api.getProject(partRes.data.projectId);
       if (!projRes.error) setProject(projRes.data);
-    } else {
-      setProject(null);
     }
-    const projList = await api.getProjects();
-    if (!projList.error) setProjects((projList.data || []).filter((p) => p.status === 'active'));
     setLoading(false);
   }, [enqueueSnackbar, participantId]);
 
@@ -223,9 +213,7 @@ export default function ParticipantDetail() {
   return (
     <Box>
       <Stack direction="row" spacing={1} alignItems="center" mb={2}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/participants')}>
-          Participants
-        </Button>
+        <BackButton fallback="/participants" label="Back" />
       </Stack>
 
       <Stack
@@ -298,7 +286,7 @@ export default function ParticipantDetail() {
           <Button
             variant="contained"
             component={RouterLink}
-            to={`/reports?participantId=${participant.participantId}${participant.projectId ? `&projectId=${participant.projectId}` : ''}`}
+            to={`/reports?participantId=${participant.participantId}&projectId=${participant.projectId}`}
             sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Nutrient report
@@ -307,6 +295,13 @@ export default function ParticipantDetail() {
       </Stack>
 
       <Stack spacing={3}>
+        <Box>
+          <Typography variant="h6" mb={1}>
+            Adequacy vs RDA (avg / day)
+          </Typography>
+          <Alert severity="info" sx={{ mb: 1.5 }}>
+            Sample RDA profiles for demonstration. Pregnant/lactating status is stored for display;
+            profile selection currently uses age/sex keys.
         {!participant.projectId && (
           <PaperAssign
             projects={projects}
@@ -336,13 +331,6 @@ export default function ParticipantDetail() {
             }}
           />
         )}
-        <Box>
-          <Typography variant="h6" mb={1}>
-            Adequacy vs RDA (avg / day)
-          </Typography>
-          <Alert severity="info" sx={{ mb: 1.5 }}>
-            Sample RDA profiles for demonstration. Pregnant/lactating status is stored for display;
-            profile selection currently uses age/sex keys.
           </Alert>
           <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
             <Table size="small" sx={{ minWidth: 520 }}>

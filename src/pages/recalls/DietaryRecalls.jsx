@@ -365,7 +365,7 @@ export default function DietaryRecalls() {
                   setForm((f) => ({ ...f, projectId: e.target.value, participantId: '' }))
                 }
               >
-                <MenuItem value="">Individual (no project)</MenuItem>
+                <MenuItem value="">None</MenuItem>
                 {projects.map((p) => (
                   <MenuItem key={p.id} value={p.id}>
                     {p.name}

@@ -32,6 +32,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const EMPTY_FORM = { name: '', projectId: '' };
 
@@ -141,6 +143,9 @@ export default function FoodBaskets() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -251,7 +256,7 @@ export default function FoodBaskets() {
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>Create food basket</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} mt={1}>
+          <Stack spacing={2.5}>
             <TextField
               label="Name"
               value={form.name}
@@ -268,7 +273,7 @@ export default function FoodBaskets() {
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
               >
-                <MenuItem value="">Individual (no project)</MenuItem>
+                <MenuItem value="">None</MenuItem>
                 {projects.map((p) => (
                   <MenuItem key={p.id} value={p.id}>
                     {p.name}
@@ -291,7 +296,7 @@ export default function FoodBaskets() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Delete basket?</DialogTitle>
         <DialogContent>
           <Typography>Delete “{deleteTarget?.name}”?</Typography>

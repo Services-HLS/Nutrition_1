@@ -20,6 +20,8 @@ import { useSnackbar } from 'notistack';
 import * as api from '../../services/api.js';
 import { WIP_STATUSES } from '../../data/workflowConstants.js';
 import DietCalPanel from '../../components/common/DietCalPanel';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 export default function WorkQueue() {
   const navigate = useNavigate();
@@ -55,6 +57,9 @@ export default function WorkQueue() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Typography variant="h4" component="h1" gutterBottom>
         Work queue
       </Typography>

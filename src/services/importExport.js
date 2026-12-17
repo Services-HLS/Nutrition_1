@@ -4,12 +4,39 @@ import fileSaver from 'file-saver';
 
 const saveAs = fileSaver?.saveAs || fileSaver;
 
+/** BRD §8.1 import kinds supported by the prototype. */
+export const IMPORT_TYPES = [
+  {
+    id: 'dietary_recall',
+    label: 'Dietary recall',
+    description: 'Participant / recall / meal food entries (grams or household units).',
+  },
+  {
+    id: 'recipe',
+    label: 'Recipe ingredients',
+    description: 'Recipe records with ingredient food IDs and edible quantities.',
+  },
+  {
+    id: 'basket',
+    label: 'Food basket',
+    description: 'Basket items with food mapping and quantities.',
+  },
+  {
+    id: 'food_list',
+    label: 'Food list',
+    description: 'Curated food-list items for frequency / market-basket scoring.',
+  },
+  {
+    id: 'reference_food',
+    label: 'Reference food pack',
+    description: 'New reference foods for validation and approval (authorized users).',
+  },
+];
+
 const REQUIRED_RECALL_FIELDS = [
-  'projectId',
   'participantId',
   'recallDate',
   'meal',
-  'grams',
 ];
 
 const SAMPLE_HEADERS = [
@@ -19,7 +46,30 @@ const SAMPLE_HEADERS = [
   'meal',
   'foodCode',
   'foodName',
+  'quantity',
+  'unitId',
   'grams',
+  'notes',
+];
+
+const COMPOSITION_HEADERS = [
+  'recordId',
+  'recordName',
+  'projectId',
+  'foodCode',
+  'foodName',
+  'quantity',
+  'unitId',
+  'grams',
+  'notes',
+];
+
+const REFERENCE_FOOD_HEADERS = [
+  'foodCode',
+  'foodName',
+  'foodGroupId',
+  'aliases',
+  'source',
   'notes',
 ];
 
@@ -115,62 +165,149 @@ function normalizeKey(row, ...keys) {
   return '';
 }
 
+function resolveFood(foods, foodCode, foodName) {
+  const foodByCode = new Map(foods.map((f) => [String(f.code).toLowerCase(), f]));
+  const foodByName = new Map(foods.map((f) => [String(f.name).toLowerCase(), f]));
+  let food = null;
+  if (foodCode) food = foodByCode.get(foodCode.toLowerCase()) || null;
+  if (!food && foodName) food = foodByName.get(foodName.toLowerCase()) || null;
+  return food;
+}
+
 /**
- * Validate dietary recall import rows.
- * Requires projectId, participantId, recallDate, meal, foodCode OR foodName, grams.
+ * Resolve edible grams from explicit grams or quantity + unit / household measure.
+ */
+function resolveImportGrams(raw, food, measures = []) {
+  const gramsRaw = normalizeKey(raw, 'grams', 'amount_g', 'Grams');
+  const quantityRaw = normalizeKey(raw, 'quantity', 'qty', 'Quantity');
+  const unitId = normalizeKey(raw, 'unitId', 'unit', 'unit_id', 'Unit') || 'g';
+
+  if (gramsRaw !== '') {
+    const grams = Number(gramsRaw);
+    if (!Number.isFinite(grams) || grams <= 0) {
+      return { grams: null, quantity: null, unitId, error: 'grams must be a positive number' };
+    }
+    return {
+      grams,
+      quantity: quantityRaw !== '' ? Number(quantityRaw) : grams,
+      unitId: unitId || 'g',
+      error: null,
+    };
+  }
+
+  if (quantityRaw === '') {
+    return { grams: null, quantity: null, unitId, error: 'Provide grams or quantity + unit' };
+  }
+
+  const quantity = Number(quantityRaw);
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    return { grams: null, quantity: null, unitId, error: 'quantity must be a positive number' };
+  }
+
+  if (unitId === 'g' || unitId === 'gram' || unitId === 'grams') {
+    return { grams: quantity, quantity, unitId: 'g', error: null };
+  }
+  if (unitId === 'kg') {
+    return { grams: quantity * 1000, quantity, unitId: 'kg', error: null };
+  }
+
+  if (food?.foodId && measures.length) {
+    const measure =
+      measures.find(
+        (m) =>
+          m.foodId === food.foodId &&
+          (m.unitType === unitId ||
+            String(m.name || '').toLowerCase().includes(String(unitId).toLowerCase()) ||
+            (unitId.startsWith('piece') && String(m.unitType || '').includes('piece')))
+      ) || measures.find((m) => m.foodId === food.foodId);
+    if (measure?.edibleGrams != null) {
+      const mult = Number(measure.multiplier) || 1;
+      return {
+        grams: quantity * Number(measure.edibleGrams) * mult,
+        quantity,
+        unitId,
+        measureId: measure.measureId,
+        error: null,
+      };
+    }
+  }
+
+  return {
+    grams: null,
+    quantity,
+    unitId,
+    error: `Cannot convert unit "${unitId}" to grams for this food — supply grams or a matching household measure`,
+  };
+}
+
+/**
+ * Validate import rows for the selected BRD import type.
  *
  * @param {object[]} rows
- * @param {{ foods?: Array<{ code: string, name: string, foodId: string }>, projects?: Array<{ id: string }>, participants?: Array<{ participantId: string, projectId: string }> }} [context]
- * @returns {{ validRows: object[], errors: object[] }}
+ * @param {{
+ *   foods?: Array,
+ *   projects?: Array,
+ *   participants?: Array,
+ *   measures?: Array,
+ *   importType?: string,
+ * }} [context]
  */
 export function validateImportRows(rows, context = {}) {
+  const importType = context.importType || 'dietary_recall';
+  if (importType === 'recipe' || importType === 'basket' || importType === 'food_list') {
+    return validateCompositionImportRows(rows, context, importType);
+  }
+  if (importType === 'reference_food') {
+    return validateReferenceFoodRows(rows, context);
+  }
+  return validateDietaryRecallRows(rows, context);
+}
+
+function validateDietaryRecallRows(rows, context = {}) {
   const validRows = [];
   const errors = [];
   const foods = context.foods || [];
   const projects = context.projects || [];
   const participants = context.participants || [];
+  const measures = context.measures || [];
 
-  const foodByCode = new Map(foods.map((f) => [String(f.code).toLowerCase(), f]));
-  const foodByName = new Map(foods.map((f) => [String(f.name).toLowerCase(), f]));
   const projectIds = new Set(projects.map((p) => p.id));
   const participantById = new Map(participants.map((p) => [p.participantId, p]));
 
   (rows || []).forEach((raw, index) => {
-    const rowNum = index + 2; // header is row 1
+    const rowNum = index + 2;
     const rowErrors = [];
 
-    const projectId = normalizeKey(raw, 'projectId', 'project_id', 'ProjectId');
+    const projectId = normalizeKey(raw, 'projectId', 'project_id', 'ProjectId') || null;
     const participantId = normalizeKey(raw, 'participantId', 'participant_id', 'ParticipantId');
     const recallDate = normalizeKey(raw, 'recallDate', 'date', 'recall_date', 'Date');
-    const meal = normalizeKey(raw, 'meal', 'Meal');
+    let meal = normalizeKey(raw, 'meal', 'Meal');
     const foodCode = normalizeKey(raw, 'foodCode', 'food_code', 'code', 'FoodCode');
-    const foodName = normalizeKey(raw, 'foodName', 'food_name', 'name', 'FoodName');
-    const gramsRaw = normalizeKey(raw, 'grams', 'amount_g', 'Grams');
+    const foodName = normalizeKey(raw, 'foodName', 'food_name', 'FoodName');
     const notes = normalizeKey(raw, 'notes', 'Notes') || null;
+    const dishDescription =
+      normalizeKey(raw, 'dishDescription', 'dish', 'menu', 'description') || null;
 
     for (const field of REQUIRED_RECALL_FIELDS) {
-      const value = { projectId, participantId, recallDate, meal, grams: gramsRaw }[field];
-      if (!value) {
-        rowErrors.push(`Missing required field: ${field}`);
-      }
+      const value = { participantId, recallDate, meal }[field];
+      if (!value) rowErrors.push(`Missing required field: ${field}`);
     }
 
     if (!foodCode && !foodName) {
       rowErrors.push('Missing foodCode/name — provide foodCode or foodName');
     }
 
-    const grams = Number(gramsRaw);
-    if (gramsRaw && (Number.isNaN(grams) || grams <= 0)) {
-      rowErrors.push('grams must be a positive number');
-    }
-
     if (recallDate && Number.isNaN(Date.parse(recallDate))) {
       rowErrors.push('recallDate is not a valid date');
     }
 
-    const allowedMeals = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
-    if (meal && !allowedMeals.includes(meal)) {
-      rowErrors.push(`meal must be one of: ${allowedMeals.join(', ')}`);
+    const allowedMeals = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Full day'];
+    if (meal) {
+      const mealNorm = meal.toLowerCase().replace(/[_-]+/g, ' ');
+      if (mealNorm === 'fullday' || mealNorm === 'full day') meal = 'Full day';
+      if (!allowedMeals.includes(meal)) {
+        rowErrors.push(`meal must be one of: ${allowedMeals.join(', ')}`);
+      }
     }
 
     if (projects.length && projectId && !projectIds.has(projectId)) {
@@ -181,16 +318,130 @@ export function validateImportRows(rows, context = {}) {
       const participant = participantById.get(participantId);
       if (!participant) {
         rowErrors.push(`Unknown participantId: ${participantId}`);
-      } else if (projectId && participant.projectId !== projectId) {
+      } else if (projectId && participant.projectId && participant.projectId !== projectId) {
         rowErrors.push(`participantId ${participantId} does not belong to project ${projectId}`);
       }
     }
 
-    let food = null;
-    if (foodCode) food = foodByCode.get(foodCode.toLowerCase()) || null;
-    if (!food && foodName) food = foodByName.get(foodName.toLowerCase()) || null;
+    const food = resolveFood(foods, foodCode, foodName);
     if (foods.length && (foodCode || foodName) && !food) {
       rowErrors.push(`Food not found for code/name: ${foodCode || foodName}`);
+    }
+
+    const resolved = resolveImportGrams(raw, food, measures);
+    if (resolved.error) rowErrors.push(resolved.error);
+
+    if (rowErrors.length) {
+      for (const message of rowErrors) {
+        errors.push({ row: rowNum, message, code: 'VALIDATION' });
+      }
+      return;
+    }
+
+    validRows.push({
+      importType: 'dietary_recall',
+      projectId: projectId || null,
+      participantId,
+      recallDate,
+      meal,
+      foodCode: food?.code || foodCode || null,
+      foodName: food?.name || foodName || null,
+      foodId: food?.foodId || null,
+      grams: resolved.grams,
+      quantity: resolved.quantity,
+      unitId: resolved.unitId,
+      measureId: resolved.measureId || null,
+      notes,
+      dishDescription,
+      sourceRow: rowNum,
+    });
+  });
+
+  return { validRows, errors };
+}
+
+function validateCompositionImportRows(rows, context, importType) {
+  const validRows = [];
+  const errors = [];
+  const foods = context.foods || [];
+  const projects = context.projects || [];
+  const measures = context.measures || [];
+  const projectIds = new Set(projects.map((p) => p.id));
+
+  (rows || []).forEach((raw, index) => {
+    const rowNum = index + 2;
+    const rowErrors = [];
+    const recordId = normalizeKey(raw, 'recordId', 'recipeId', 'basketId', 'listId', 'id');
+    const recordName = normalizeKey(raw, 'recordName', 'recipeName', 'basketName', 'listName', 'name');
+    const projectId = normalizeKey(raw, 'projectId', 'project_id') || null;
+    const foodCode = normalizeKey(raw, 'foodCode', 'food_code', 'code');
+    const foodName = normalizeKey(raw, 'foodName', 'food_name');
+    const notes = normalizeKey(raw, 'notes') || null;
+
+    if (!recordId && !recordName) {
+      rowErrors.push('Missing recordId/recordName');
+    }
+    if (!foodCode && !foodName) {
+      rowErrors.push('Missing foodCode/name');
+    }
+    if (projects.length && projectId && !projectIds.has(projectId)) {
+      rowErrors.push(`Unknown projectId: ${projectId}`);
+    }
+
+    const food = resolveFood(foods, foodCode, foodName);
+    if (foods.length && (foodCode || foodName) && !food) {
+      rowErrors.push(`Food not found for code/name: ${foodCode || foodName}`);
+    }
+
+    const resolved = resolveImportGrams(raw, food, measures);
+    if (resolved.error) rowErrors.push(resolved.error);
+
+    if (rowErrors.length) {
+      for (const message of rowErrors) {
+        errors.push({ row: rowNum, message, code: 'VALIDATION' });
+      }
+      return;
+    }
+
+    validRows.push({
+      importType,
+      recordId: recordId || null,
+      recordName: recordName || recordId,
+      projectId,
+      foodCode: food?.code || foodCode || null,
+      foodName: food?.name || foodName || null,
+      foodId: food?.foodId || null,
+      grams: resolved.grams,
+      quantity: resolved.quantity,
+      unitId: resolved.unitId,
+      notes,
+      sourceRow: rowNum,
+    });
+  });
+
+  return { validRows, errors };
+}
+
+function validateReferenceFoodRows(rows, context = {}) {
+  const validRows = [];
+  const errors = [];
+  const foods = context.foods || [];
+  const existingCodes = new Set(foods.map((f) => String(f.code).toLowerCase()));
+
+  (rows || []).forEach((raw, index) => {
+    const rowNum = index + 2;
+    const rowErrors = [];
+    const foodCode = normalizeKey(raw, 'foodCode', 'code');
+    const foodName = normalizeKey(raw, 'foodName', 'name');
+    const foodGroupId = normalizeKey(raw, 'foodGroupId', 'food_group_id', 'group');
+    const aliases = normalizeKey(raw, 'aliases', 'alias');
+    const source = normalizeKey(raw, 'source') || 'Imported pack';
+    const notes = normalizeKey(raw, 'notes') || null;
+
+    if (!foodCode) rowErrors.push('Missing foodCode');
+    if (!foodName) rowErrors.push('Missing foodName');
+    if (foodCode && existingCodes.has(foodCode.toLowerCase())) {
+      rowErrors.push(`foodCode already exists: ${foodCode}`);
     }
 
     if (rowErrors.length) {
@@ -201,14 +452,14 @@ export function validateImportRows(rows, context = {}) {
     }
 
     validRows.push({
-      projectId,
-      participantId,
-      recallDate,
-      meal,
-      foodCode: food?.code || foodCode || null,
-      foodName: food?.name || foodName || null,
-      foodId: food?.foodId || null,
-      grams,
+      importType: 'reference_food',
+      foodCode,
+      foodName,
+      foodGroupId: foodGroupId || null,
+      aliases: aliases
+        ? aliases.split(/[|;,]/).map((a) => a.trim()).filter(Boolean)
+        : [],
+      source,
       notes,
       sourceRow: rowNum,
     });
@@ -238,7 +489,27 @@ export function exportToCSV(rows, filename = 'export.csv') {
 export function exportToXLSX(rows, filename = 'export.xlsx', sheetName = 'Sheet1') {
   const worksheet = XLSX.utils.json_to_sheet(rows || []);
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName.slice(0, 31));
+  const arrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([arrayBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  saveAs(blob, filename);
+  return blob;
+}
+
+/**
+ * Multi-sheet XLSX download for combined / joinable BRD exports.
+ * @param {{ name: string, rows: object[] }[]} sheets
+ * @param {string} [filename='export.xlsx']
+ */
+export function exportToXLSXMultiSheet(sheets, filename = 'export.xlsx') {
+  const workbook = XLSX.utils.book_new();
+  for (const sheet of sheets || []) {
+    const name = String(sheet.name || 'Sheet').slice(0, 31);
+    const worksheet = XLSX.utils.json_to_sheet(sheet.rows || []);
+    XLSX.utils.book_append_sheet(workbook, worksheet, name);
+  }
   const arrayBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
   const blob = new Blob([arrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -260,49 +531,102 @@ export function exportToJSON(data, filename = 'export.json') {
 }
 
 /**
- * Download a sample dietary-recall import template (CSV).
+ * Download a sample import template (CSV) for the selected BRD import type.
+ * @param {string} [importType='dietary_recall']
  */
-export function getSampleImportTemplate() {
-  const sampleRows = [
-    {
-      projectId: 'PRJ-NUT-001',
-      participantId: 'P-001',
-      recallDate: '2026-09-10',
-      meal: 'Breakfast',
-      foodCode: 'CEREAL-CHAPATI',
-      foodName: 'Chapati (prepared)',
-      grams: 80,
-      notes: '2 pieces',
-    },
-    {
-      projectId: 'PRJ-NUT-001',
-      participantId: 'P-001',
-      recallDate: '2026-09-10',
-      meal: 'Lunch',
-      foodCode: 'CEREAL-RICE-RAW',
-      foodName: 'Rice, raw',
-      grams: 120,
-      notes: '',
-    },
-    {
-      projectId: 'PRJ-NUT-001',
-      participantId: 'P-001',
-      recallDate: '2026-09-10',
-      meal: 'Snack',
-      foodCode: 'FRUIT-BANANA',
-      foodName: 'Banana, ripe',
-      grams: 100,
-      notes: '',
-    },
-  ];
+export function getSampleImportTemplate(importType = 'dietary_recall') {
+  let headers = SAMPLE_HEADERS;
+  let sampleRows = [];
+  let filename = 'dietary_recall_import_template_DEMO.csv';
+
+  if (importType === 'dietary_recall') {
+    sampleRows = [
+      {
+        projectId: 'PRJ-NUT-001',
+        participantId: 'P-001',
+        recallDate: '2026-09-10',
+        meal: 'Breakfast',
+        foodCode: 'CEREAL-CHAPATI',
+        foodName: 'Chapati (prepared)',
+        quantity: 2,
+        unitId: 'piece_medium',
+        grams: '',
+        notes: '2 medium pieces',
+      },
+      {
+        projectId: 'PRJ-NUT-001',
+        participantId: 'P-001',
+        recallDate: '2026-09-10',
+        meal: 'Lunch',
+        foodCode: 'CEREAL-RICE-RAW',
+        foodName: 'Rice, raw',
+        quantity: 120,
+        unitId: 'g',
+        grams: 120,
+        notes: '',
+      },
+      {
+        projectId: '',
+        participantId: 'P-IND-001',
+        recallDate: '2026-09-11',
+        meal: 'Full day',
+        foodCode: 'FRUIT-BANANA',
+        foodName: 'Banana, ripe',
+        quantity: 1,
+        unitId: 'piece_medium',
+        grams: '',
+        notes: 'Optional project example',
+      },
+    ];
+  } else if (importType === 'reference_food') {
+    headers = REFERENCE_FOOD_HEADERS;
+    filename = 'reference_food_import_template_DEMO.csv';
+    sampleRows = [
+      {
+        foodCode: 'DEMO-NEW-VEG-01',
+        foodName: 'Demo leafy green (imported)',
+        foodGroupId: 'FG-VEG',
+        aliases: 'saag|greens',
+        source: 'Field collection',
+        notes: 'Pending approval',
+      },
+    ];
+  } else {
+    headers = COMPOSITION_HEADERS;
+    filename = `${importType}_import_template_DEMO.csv`;
+    sampleRows = [
+      {
+        recordId: importType === 'recipe' ? 'RCP-DEMO-01' : importType === 'basket' ? 'BKT-DEMO-01' : 'LIST-DEMO-01',
+        recordName: importType === 'recipe' ? 'Demo khichdi' : importType === 'basket' ? 'Demo PDS basket' : 'Demo FFQ list',
+        projectId: 'PRJ-NUT-001',
+        foodCode: 'CEREAL-RICE-RAW',
+        foodName: 'Rice, raw',
+        quantity: 100,
+        unitId: 'g',
+        grams: 100,
+        notes: '',
+      },
+      {
+        recordId: importType === 'recipe' ? 'RCP-DEMO-01' : importType === 'basket' ? 'BKT-DEMO-01' : 'LIST-DEMO-01',
+        recordName: importType === 'recipe' ? 'Demo khichdi' : importType === 'basket' ? 'Demo PDS basket' : 'Demo FFQ list',
+        projectId: 'PRJ-NUT-001',
+        foodCode: 'PULSE-MOONG',
+        foodName: 'Moong dal',
+        quantity: 1,
+        unitId: 'cup',
+        grams: '',
+        notes: '',
+      },
+    ];
+  }
 
   const csv = Papa.unparse({
-    fields: SAMPLE_HEADERS,
-    data: sampleRows.map((r) => SAMPLE_HEADERS.map((h) => r[h] ?? '')),
+    fields: headers,
+    data: sampleRows.map((r) => headers.map((h) => r[h] ?? '')),
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-  saveAs(blob, 'dietary_recall_import_template_DEMO.csv');
-  return { headers: SAMPLE_HEADERS, rows: sampleRows, blob };
+  saveAs(blob, filename);
+  return { headers, rows: sampleRows, blob };
 }
 
-export { SAMPLE_HEADERS, REQUIRED_RECALL_FIELDS };
+export { SAMPLE_HEADERS, REQUIRED_RECALL_FIELDS, COMPOSITION_HEADERS, REFERENCE_FOOD_HEADERS };

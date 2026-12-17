@@ -17,6 +17,8 @@ import CheckIcon from '@mui/icons-material/Check';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import { can, getRoleMeta, PERMISSION_MATRIX, ROLES } from '../../utils/permissions.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const DEFAULT_LABELS = {
   view_dashboard: 'View dashboard',
@@ -80,6 +82,9 @@ export default function Roles() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Typography variant="h4" component="h1" mb={0.5}>
         Roles & permissions
       </Typography>

@@ -74,12 +74,6 @@ export default function SettingsPage() {
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {settings?.dietaryRecommendations?.disclaimer}
           </Typography>
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            Diet diversity
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {settings?.dietDiversity?.disclaimer}
-          </Typography>
         </Paper>
 
         {can(role, 'reset_demo_data') && (

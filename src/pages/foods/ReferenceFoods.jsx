@@ -101,6 +101,8 @@ export default function ReferenceFoods() {
       <DietCalPanel
         title={`Food Items · Version ${meta.referenceVersion || '—'}`}
         sx={{ mb: 2 }}
+        showBack
+        backFallback="/dashboard"
       >
         <Box
           sx={{

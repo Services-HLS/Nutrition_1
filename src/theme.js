@@ -1,18 +1,18 @@
 import { createTheme } from '@mui/material/styles';
 
 /**
- * Palette aligned to The George Institute website + nutrition green accents.
- * Headers stay solid purple (no mixed purple/green gradients).
+ * Palette aligned to The George Institute logo purple + nutrition green accents.
+ * Primary purple matches the logo plate (#422467).
  * Green is used on pages, sidebar, success, and interactive accents.
  */
-const PURPLE = '#6F2789'; // GI heading purple from georgeinstitute.org
-const PURPLE_DARK = '#422467'; // Jacarta brand purple
-const PURPLE_DEEPER = '#26153B';
-const PURPLE_SOFT = '#E9DFED';
+const PURPLE = '#422467'; // Logo / brand purple
+const PURPLE_DARK = '#2F1848'; // Darker hover / emphasis
+const PURPLE_DEEPER = '#1C0F2C';
+const PURPLE_SOFT = '#EDE8F2';
 const GREEN = '#1F7A4D'; // Nutrition accent (pages / sidebar)
 const GREEN_DARK = '#145C39';
 const GREEN_SOFT = '#E6F5EE';
-const BORDER = '#E2D8EA';
+const BORDER = '#E3DCEB';
 const BG = '#F7F5F9';
 const TEXT = '#333132';
 const MUTED = '#4D4D4F';
@@ -22,7 +22,7 @@ const theme = createTheme({
   shape: { borderRadius: 12 },
   palette: {
     mode: 'light',
-    primary: { main: PURPLE, light: '#8B4AA6', dark: PURPLE_DARK, contrastText: '#fff' },
+    primary: { main: PURPLE, light: '#6B5088', dark: PURPLE_DARK, contrastText: '#fff' },
     secondary: { main: GREEN, light: '#3D9A68', dark: GREEN_DARK, contrastText: '#fff' },
     background: { default: BG, paper: '#FFFFFF' },
     text: { primary: TEXT, secondary: MUTED },
@@ -53,7 +53,7 @@ const theme = createTheme({
         body: {
           backgroundColor: BG,
           backgroundImage: `
-            radial-gradient(ellipse at 0% 0%, rgba(111,39,137,0.05) 0%, transparent 45%),
+            radial-gradient(ellipse at 0% 0%, rgba(66,36,103,0.06) 0%, transparent 45%),
             radial-gradient(ellipse at 100% 8%, rgba(31,122,77,0.06) 0%, transparent 42%)
           `,
           backgroundAttachment: 'fixed',
@@ -238,12 +238,53 @@ const theme = createTheme({
       },
     },
     MuiDialog: {
+      defaultProps: {
+        fullWidth: true,
+        maxWidth: 'sm',
+      },
       styleOverrides: {
+        root: {
+          // Keep dialogs above app chrome / drawers
+          zIndex: 1400,
+        },
         paper: {
           borderRadius: 14,
           border: `1px solid ${BORDER}`,
           margin: 16,
-          maxWidth: 'calc(100% - 32px)',
+          overflow: 'hidden',
+          // Do NOT set maxWidth here — it overrides xs/sm/md size caps and stretches modals.
+          width: '100%',
+          boxSizing: 'border-box',
+        },
+        paperWidthXs: {
+          maxWidth: 420,
+        },
+        paperWidthSm: {
+          maxWidth: 520,
+        },
+        paperWidthMd: {
+          maxWidth: 720,
+        },
+        paperWidthLg: {
+          maxWidth: 920,
+        },
+        paperFullWidth: {
+          width: '100%',
+        },
+      },
+    },
+    MuiDialogContent: {
+      styleOverrides: {
+        root: {
+          padding: '20px 24px 8px',
+          '&.MuiDialogContent-dividers': {
+            paddingTop: 16,
+            paddingBottom: 16,
+          },
+          // Undo MUI first-child top padding collapse when DialogTitle is present
+          '&:first-of-type': {
+            paddingTop: 20,
+          },
         },
       },
     },
@@ -252,7 +293,8 @@ const theme = createTheme({
         root: {
           flexWrap: 'wrap',
           gap: 8,
-          padding: '12px 16px',
+          padding: '12px 24px 20px',
+          justifyContent: 'flex-end',
         },
       },
     },
@@ -268,7 +310,9 @@ const theme = createTheme({
           backgroundImage: 'none',
           color: '#fff',
           fontWeight: 700,
-          padding: '12px 18px',
+          fontSize: '1.05rem',
+          lineHeight: 1.35,
+          padding: '14px 24px',
         },
       },
     },

@@ -37,11 +37,16 @@ import {
 import { convertMeasureToEdibleGrams, describeConversion } from '../../utils/measures';
 import { validateFoodMapping, validateGrams, validateMeasureForFood } from '../../utils/validation';
 import {
+  QUANTITY_MAX,
+  QUANTITY_MIN,
   QUANTITY_UNITS,
+  clampQuantityInput,
+  findMeasureForUnit,
   quantityToGrams,
 } from '../../data/workflowConstants.js';
 import DietCalPanel, { ActionTile } from '../../components/common/DietCalPanel';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import FoodFormDialog from '../foods/FoodFormDialog.jsx';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
 import AddCircleOutlinedIcon from '@mui/icons-material/AddCircleOutlined';
@@ -93,6 +98,7 @@ export default function FoodEntry() {
   } = useData();
 
   const canEnter = can(role, 'enter_foods') || can(role, 'manage_recalls');
+  const canPropose = can(role, 'propose_foods') || can(role, 'manage_foods');
   const mealOrder = settings?.app?.defaultMealOrder || MEALS;
   const evaluationMode = searchParams.get('mode') || '';
   const workflowId = searchParams.get('workflow') || '';
@@ -113,6 +119,7 @@ export default function FoodEntry() {
   const [recallDate, setRecallDate] = useState(new Date().toISOString().slice(0, 10));
   const [sequence, setSequence] = useState(1);
   const [menuDescription, setMenuDescription] = useState('');
+  const [proposeOpen, setProposeOpen] = useState(false);
   const [draft, setDraft] = useState(emptyDraft);
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [selectedEntryId, setSelectedEntryId] = useState(null);
@@ -335,18 +342,19 @@ export default function FoodEntry() {
   };
 
   const applyQuantityUnit = (quantity, unitId, foodId) => {
-    const measure =
-      measures.find((m) => m.foodId === foodId && m.unitType === unitId) ||
-      measures.find((m) => m.foodId === foodId);
-    const grams = quantityToGrams(quantity, unitId, measure);
+    const clamped = clampQuantityInput(quantity);
+    const measure = findMeasureForUnit(measures, foodId, unitId);
+    const grams = quantityToGrams(clamped, unitId, measure);
+    const unitLabel = QUANTITY_UNITS.find((u) => u.id === unitId)?.label || unitId;
     setDraft((d) => ({
       ...d,
-      quantity,
+      quantity: clamped,
       unitId,
+      measureId: measure?.measureId || d.measureId,
       grams: grams != null ? String(grams) : d.grams,
       conversionDetail:
         grams != null && unitId !== 'g'
-          ? `${quantity} ${unitId} → ${grams} g edible`
+          ? `${clamped} ${unitLabel} → ${grams} g edible`
           : d.conversionDetail,
     }));
   };
@@ -376,6 +384,13 @@ export default function FoodEntry() {
         return;
       }
     }
+    const qty = Number(draft.quantity);
+    if (!Number.isFinite(qty) || qty < QUANTITY_MIN || qty > QUANTITY_MAX) {
+      enqueueSnackbar(`Quantity must be a number from ${QUANTITY_MIN} to ${QUANTITY_MAX}`, {
+        variant: 'error',
+      });
+      return;
+    }
     const gramsCheck = validateGrams(draft.grams);
     if (!gramsCheck.ok) {
       enqueueSnackbar(gramsCheck.error, { variant: 'error' });
@@ -397,7 +412,7 @@ export default function FoodEntry() {
         foodId: draft.foodId,
         grams,
         quantity: Number(draft.quantity) || grams,
-        unitId: draft.measureMode === 'household' ? 'piece' : draft.unitId || 'g',
+        unitId: draft.measureMode === 'household' ? draft.unitId || 'household' : draft.unitId || 'g',
         measureId: draft.measureMode === 'household' ? draft.measureId : null,
         meal: isFullDay ? 'Full day' : draft.meal,
         notes: draft.notes?.trim() || null,
@@ -525,7 +540,7 @@ export default function FoodEntry() {
           const missing = calc.missingNutrientCodes?.includes(code);
           const value = calc.contributions?.[code] ?? calc.totals?.[code];
           return (
-            <Stack key={code} direction="row" justifyContent="space-between" spacing={1}>
+            <Stack key={code} direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}>
               <Typography variant="body2">{n?.shortName || code}</Typography>
               <Typography variant="body2" fontWeight={600} color={missing ? 'warning.main' : 'text.primary'}>
                 {formatNutrientValue(missing ? null : value, {
@@ -551,14 +566,15 @@ export default function FoodEntry() {
       <DietCalPanel
         title="Add / Edit Food Intake"
         sx={{ mb: 2 }}
+        showBack
+        backFallback="/evaluation"
         actions={
           <Stack
             direction={{ xs: 'column', sm: 'row' }}
             spacing={1}
-            flexWrap="wrap"
             useFlexGap
             className="gi-panel-actions"
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
+            sx={{ width: { xs: '100%', sm: 'auto' }, flexWrap: 'wrap' }}
           >
             {recallId && (
               <Button
@@ -586,7 +602,7 @@ export default function FoodEntry() {
       >
         <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
           <Typography variant="subtitle2" gutterBottom>
-            Recall entry style
+            Recording detail
           </Typography>
           <ToggleButtonGroup
             exclusive
@@ -596,13 +612,13 @@ export default function FoodEntry() {
             onChange={(_, value) => value && setEntryStyle(value)}
             sx={{ flexWrap: 'wrap' }}
           >
-            <ToggleButton value="mealwise">Meal-wise</ToggleButton>
-            <ToggleButton value="fullday">Full-day</ToggleButton>
+            <ToggleButton value="mealwise">Meal-wise entry</ToggleButton>
+            <ToggleButton value="fullday">Full-day food entry</ToggleButton>
           </ToggleButtonGroup>
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.75, width: '100%' }}>
             {isFullDay
-              ? 'Full-day entry records the whole day as one list. Meal names are not required.'
-              : 'Meal-wise entry asks for the meal of each food and needs at least two meals to complete.'}
+              ? 'Enter the entire day’s foods as one list (no meal split).'
+              : 'Capture the meal/eating occasion with each food. At least two meals are required before completion.'}
           </Typography>
         </Box>
 
@@ -614,58 +630,34 @@ export default function FoodEntry() {
             mb: 2,
           }}
         >
-          {isIndividualWorkflow && !projectId ? (
-            <Box>
-              <Typography variant="subtitle2" gutterBottom>
-                Evaluation scope
-              </Typography>
-              <Box
-                sx={{
-                  minHeight: 40,
-                  display: 'flex',
-                  alignItems: 'center',
-                  px: 1.5,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 1,
-                  bgcolor: 'success.light',
+          <Box>
+            <Typography className={projectRequired ? 'dc-required' : undefined} variant="subtitle2" gutterBottom>
+              Project Name
+            </Typography>
+            <FormControl size="small" fullWidth>
+              <Select
+                displayEmpty
+                value={projectId}
+                onChange={(e) => {
+                  setProjectId(e.target.value);
+                  setParticipantId('');
+                  if (mode === 'create') setRecallId('');
                 }}
               >
-                <Typography variant="body2">
-                  Individual evaluation — a project name is not required. This participant can be added to a project later.
-                </Typography>
-              </Box>
-            </Box>
-          ) : (
-            <Box>
-              <Typography className={projectRequired ? 'dc-required' : undefined} variant="subtitle2" gutterBottom>
-                Project Name
-              </Typography>
-              <FormControl size="small" fullWidth>
-                <Select
-                  displayEmpty
-                  value={projectId}
-                  onChange={(e) => {
-                    setProjectId(e.target.value);
-                    setParticipantId('');
-                    if (mode === 'create') setRecallId('');
-                  }}
-                >
-                  <MenuItem value="">
-                    {projectRequired ? 'Select project' : 'Individual (no project)'}
+                <MenuItem value="">
+                  {projectRequired ? 'Select project' : 'None'}
+                </MenuItem>
+                {projects.map((p) => (
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.name}
                   </MenuItem>
-                  {projects.map((p) => (
-                    <MenuItem key={p.id} value={p.id}>
-                      {p.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
-          )}
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
           <Box>
             <Typography className="dc-required" variant="subtitle2" gutterBottom>
-              Subject
+              Participant
             </Typography>
             <FormControl size="small" fullWidth>
               <Select
@@ -677,15 +669,13 @@ export default function FoodEntry() {
                 }}
               >
                 <MenuItem value="" disabled>
-                  Select subject
+                  Select participant
                 </MenuItem>
                 {projectParticipants.map((p) => (
                   <MenuItem key={p.participantId} value={p.participantId}>
                     {p.name}
-                    {!projectId
-                      ? p.projectId
-                        ? ` · ${projects.find((proj) => proj.id === p.projectId)?.name || 'Project'}`
-                        : ' · Individual'
+                    {!projectId && p.projectId
+                      ? ` · ${projects.find((proj) => proj.id === p.projectId)?.name || p.projectId}`
                       : ''}
                   </MenuItem>
                 ))}
@@ -702,7 +692,7 @@ export default function FoodEntry() {
         <Box className="dc-or-split" sx={{ mb: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start' }}>
             <ActionTile
-              label="Create a new Food Intake Record"
+              label="Create a new 24-hour recall"
               active={mode === 'create'}
               icon={<CheckCircleOutlinedIcon sx={{ fontSize: 28, color: 'success.main' }} />}
               onClick={() => {
@@ -713,13 +703,13 @@ export default function FoodEntry() {
             />
             <Box sx={{ width: '100%' }}>
               <Typography variant="subtitle2" gutterBottom>
-                Select Date/Time of entry
+                Recall date / day number
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
                 <TextField
                   size="small"
                   type="date"
-                  InputLabelProps={{ shrink: true }}
+                  slotProps={{ inputLabel: { shrink: true } }}
                   value={recallDate}
                   onChange={(e) => setRecallDate(e.target.value)}
                   fullWidth
@@ -727,10 +717,11 @@ export default function FoodEntry() {
                 <TextField
                   size="small"
                   type="number"
-                  label="Seq"
+                  label="Day #"
                   sx={{ width: { xs: '100%', sm: 90 }, minWidth: { xs: 0, sm: 90 } }}
                   value={sequence}
                   onChange={(e) => setSequence(e.target.value)}
+                  slotProps={{ htmlInput: { min: 1, step: 1 } }}
                 />
               </Stack>
             </Box>
@@ -740,20 +731,19 @@ export default function FoodEntry() {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start' }}>
             <ActionTile
-              label="Edit existing Food Intake record"
+              label="Edit existing recall"
               active={mode === 'edit'}
               icon={<EditNoteOutlinedIcon sx={{ fontSize: 28 }} />}
               onClick={() => setMode('edit')}
             />
             <Box sx={{ width: '100%' }}>
               <Typography variant="subtitle2" gutterBottom>
-                Select Intake record to edit
+                Select recall to edit
               </Typography>
               <Stack
                 direction={{ xs: 'column', sm: 'row' }}
                 spacing={1}
-                alignItems="stretch"
-                sx={{ minWidth: 0, width: '100%' }}
+                sx={{ minWidth: 0, width: '100%', alignItems: 'stretch' }}
               >
                 <FormControl size="small" fullWidth disabled={mode !== 'edit'} sx={{ minWidth: 0, flex: 1 }}>
                   <Select
@@ -825,205 +815,230 @@ export default function FoodEntry() {
           }}
         >
           <Box>
-            <Typography variant="subtitle2" gutterBottom>
-              Select Food Item
-            </Typography>
-            <Autocomplete
-              options={foodOptions}
-              value={selectedFood || null}
-              onChange={(_, value) => {
-                setDraft((d) => ({
-                  ...d,
-                  foodId: value?.foodId || null,
-                  recipeId: value?.recipeId || null,
-                  measureId: null,
-                  measureMode: 'grams',
-                  quantity: 1,
-                  unitId: 'g',
-                  grams: d.grams,
-                }));
-              }}
-              getOptionLabel={(opt) =>
-                `${opt.name}${opt.code ? ` (${opt.code})` : ''}${
-                  opt.optionKind === 'recipe' || opt.optionKind === 'recipe_food' ? ' · recipe' : ''
-                }${
-                  (opt.aliases || []).length ? ` · ${(opt.aliases || []).slice(0, 2).join(', ')}` : ''
-                }`
-              }
-              filterOptions={(options, { inputValue }) => {
-                const q = inputValue.trim().toLowerCase();
-                if (!q) return options;
-                return options.filter((f) =>
-                  [f.name, f.code, ...(f.aliases || [])].join(' ').toLowerCase().includes(q)
-                );
-              }}
-              renderInput={(params) => (
-                <TextField {...params} placeholder="Search name, alias, code…" />
-              )}
-              disabled={!canEnter}
-              sx={{ mb: 1.5 }}
-            />
-
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                gap: 1.5,
-                mb: 1.5,
-              }}
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              sx={{ mb: 1.5, alignItems: { xs: 'stretch', sm: 'flex-end' } }}
             >
-              <Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="subtitle2" gutterBottom>
-                  Select Measure Type
+                  Reference food
+                </Typography>
+                <Autocomplete
+                  options={foodOptions}
+                  value={selectedFood || null}
+                  onChange={(_, value) => {
+                    setDraft((d) => ({
+                      ...d,
+                      foodId: value?.foodId || null,
+                      recipeId: value?.recipeId || null,
+                      measureId: null,
+                      measureMode: 'grams',
+                      quantity: 1,
+                      unitId: 'g',
+                      grams: '',
+                      conversionDetail: '',
+                    }));
+                  }}
+                  getOptionLabel={(opt) =>
+                    `${opt.name}${opt.code ? ` (${opt.code})` : ''}${
+                      opt.optionKind === 'recipe' || opt.optionKind === 'recipe_food' ? ' · recipe' : ''
+                    }${
+                      (opt.aliases || []).length ? ` · ${(opt.aliases || []).slice(0, 2).join(', ')}` : ''
+                    }`
+                  }
+                  filterOptions={(options, { inputValue }) => {
+                    const q = inputValue.trim().toLowerCase();
+                    if (!q) return options;
+                    return options.filter((f) =>
+                      [f.name, f.code, ...(f.aliases || [])].join(' ').toLowerCase().includes(q)
+                    );
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      placeholder="Search Food ID, name, local name or alias…"
+                    />
+                  )}
+                  disabled={!canEnter}
+                />
+              </Box>
+              {canPropose && (
+                <Button
+                  variant="outlined"
+                  onClick={() => setProposeOpen(true)}
+                  sx={{ width: { xs: '100%', sm: 'auto' }, whiteSpace: 'nowrap' }}
+                >
+                  Propose new food
+                </Button>
+              )}
+            </Stack>
+
+            {!isFullDay && (
+              <Box sx={{ mb: 1.5 }}>
+                <Typography variant="subtitle2" gutterBottom>
+                  Meal / eating occasion
                 </Typography>
                 <FormControl size="small" fullWidth>
                   <Select
-                    value={draft.measureMode}
-                    onChange={(e) => setDraft((d) => ({ ...d, measureMode: e.target.value }))}
+                    value={draft.meal}
+                    onChange={(e) => setDraft((d) => ({ ...d, meal: e.target.value }))}
                   >
-                    <MenuItem value="grams">Edible Portion Weight</MenuItem>
-                    <MenuItem value="household" disabled={!draft.foodId || foodMeasures.length === 0}>
-                      Household Measures
-                    </MenuItem>
+                    {mealOrder.map((m) => (
+                      <MenuItem key={m} value={m}>
+                        {m}
+                      </MenuItem>
+                    ))}
                   </Select>
                 </FormControl>
               </Box>
-              {!isFullDay && (
-                <Box>
-                  <Typography variant="subtitle2" gutterBottom>
-                    Meal / Consumption Pattern
-                  </Typography>
-                  <FormControl size="small" fullWidth>
-                    <Select
-                      value={draft.meal}
-                      onChange={(e) => setDraft((d) => ({ ...d, meal: e.target.value }))}
-                    >
-                      {MEALS.map((m) => (
-                        <MenuItem key={m} value={m}>
-                          {m}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Box>
-              )}
-            </Box>
-
-            {draft.measureMode === 'household' ? (
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} mb={1.5}>
-                <FormControl size="small" fullWidth>
-                  <Select
-                    displayEmpty
-                    value={draft.measureId || ''}
-                    onChange={(e) => applyMeasureGrams(e.target.value, draft.quantity)}
-                  >
-                    <MenuItem value="" disabled>
-                      Select measure
-                    </MenuItem>
-                    {foodMeasures.map((m) => (
-                      <MenuItem key={m.measureId} value={m.measureId}>
-                        {m.name} ({m.edibleGrams} g)
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField
-                  size="small"
-                  type="number"
-                  label="No. Of Times"
-                  sx={{ width: { xs: '100%', sm: 120 }, minWidth: { xs: 0, sm: 120 } }}
-                  value={draft.quantity}
-                  onChange={(e) => {
-                    const quantity = e.target.value;
-                    setDraft((d) => ({ ...d, quantity }));
-                    if (draft.measureId) applyMeasureGrams(draft.measureId, quantity);
-                  }}
-                  inputProps={{ min: 0, step: 0.5 }}
-                />
-              </Stack>
-            ) : null}
-
-            {draft.measureMode === 'grams' && (
-              <Stack
-                className="gi-toolbar"
-                direction={{ xs: 'column', sm: 'row' }}
-                spacing={1.5}
-                mb={1.5}
-              >
-                <TextField
-                  size="small"
-                  type="number"
-                  label="Quantity"
-                  value={draft.quantity}
-                  onChange={(e) => applyQuantityUnit(e.target.value, draft.unitId, draft.foodId)}
-                  inputProps={{ min: 0, step: 0.1 }}
-                  sx={{
-                    width: { xs: '100%', sm: 'auto' },
-                    minWidth: { xs: 0, sm: 120 },
-                    maxWidth: { sm: 140 },
-                  }}
-                />
-                <FormControl
-                  size="small"
-                  sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
-                >
-                  <Select
-                    value={draft.unitId || 'g'}
-                    onChange={(e) => applyQuantityUnit(draft.quantity, e.target.value, draft.foodId)}
-                  >
-                    {QUANTITY_UNITS.map((u) => (
-                      <MenuItem key={u.id} value={u.id}>
-                        {u.label}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-                <TextField
-                  size="small"
-                  type="number"
-                  label="Net edible grams"
-                  value={draft.grams}
-                  onChange={(e) => setDraft((d) => ({ ...d, grams: e.target.value }))}
-                  inputProps={{ min: 0, step: 0.00001 }}
-                  sx={{
-                    width: { xs: '100%', sm: 'auto' },
-                    minWidth: { xs: 0, sm: 140 },
-                    maxWidth: { sm: 180 },
-                  }}
-                />
-              </Stack>
             )}
 
-            {draft.measureMode === 'household' && (
-              <>
-                <Typography variant="subtitle2" gutterBottom>
-                  Enter Net Grams of Edible Portion
-                </Typography>
+            <Box sx={{ mb: 1.5 }}>
+              <Typography variant="subtitle2" gutterBottom>
+                Quantity entry
+              </Typography>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                color="primary"
+                value={draft.measureMode}
+                onChange={(_, value) => {
+                  if (!value) return;
+                  setDraft((d) => ({
+                    ...d,
+                    measureMode: value,
+                    measureId: value === 'household' ? d.measureId : null,
+                    unitId: value === 'grams' ? d.unitId || 'g' : d.unitId,
+                    conversionDetail: '',
+                  }));
+                }}
+                sx={{ flexWrap: 'wrap', mb: 1.25 }}
+              >
+                <ToggleButton value="grams">Quantity + unit</ToggleButton>
+                <ToggleButton value="household" disabled={!draft.foodId || foodMeasures.length === 0}>
+                  Food-specific household measure
+                </ToggleButton>
+              </ToggleButtonGroup>
+
+              {draft.measureMode === 'grams' ? (
                 <Stack
+                  className="gi-toolbar"
                   direction={{ xs: 'column', sm: 'row' }}
-                  spacing={1}
-                  alignItems={{ xs: 'stretch', sm: 'center' }}
-                  mb={1.5}
+                  spacing={1.5}
+                  sx={{ alignItems: { xs: 'stretch', sm: 'flex-start' } }}
                 >
                   <TextField
                     size="small"
                     type="number"
-                    value={draft.grams}
-                    onChange={(e) => setDraft((d) => ({ ...d, grams: e.target.value }))}
-                    inputProps={{ min: 0, step: 0.00001 }}
-                    sx={{ width: { xs: '100%', sm: 'auto' }, maxWidth: { sm: 220 }, minWidth: { xs: 0 } }}
+                    required
+                    label="Quantity"
+                    value={draft.quantity}
+                    onChange={(e) => applyQuantityUnit(e.target.value, draft.unitId, draft.foodId)}
+                    slotProps={{ htmlInput: { min: QUANTITY_MIN, max: QUANTITY_MAX, step: 0.1 } }}
+                    helperText={`${QUANTITY_MIN} to ${QUANTITY_MAX}`}
+                    sx={{
+                      width: { xs: '100%', sm: 'auto' },
+                      minWidth: { xs: 0, sm: 120 },
+                      maxWidth: { sm: 160 },
+                    }}
                   />
-                  <Typography variant="body2" color="text.secondary">
-                    grams
-                  </Typography>
+                  <FormControl
+                    size="small"
+                    required
+                    sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
+                  >
+                    <Select
+                      value={
+                        QUANTITY_UNITS.some((u) => u.id === draft.unitId)
+                          ? draft.unitId
+                          : draft.unitId === 'piece'
+                            ? 'piece_medium'
+                            : 'g'
+                      }
+                      onChange={(e) => applyQuantityUnit(draft.quantity, e.target.value, draft.foodId)}
+                      displayEmpty
+                    >
+                      {QUANTITY_UNITS.map((u) => (
+                        <MenuItem key={u.id} value={u.id}>
+                          {u.label}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>
+                      Unit (no “Others” option)
+                    </Typography>
+                  </FormControl>
                 </Stack>
-              </>
-            )}
+              ) : (
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                  <FormControl size="small" fullWidth required>
+                    <Select
+                      displayEmpty
+                      value={draft.measureId || ''}
+                      onChange={(e) => applyMeasureGrams(e.target.value, draft.quantity)}
+                    >
+                      <MenuItem value="" disabled>
+                        Select household measure for this food
+                      </MenuItem>
+                      {foodMeasures.map((m) => (
+                        <MenuItem key={m.measureId} value={m.measureId}>
+                          {m.name}
+                          {m.sizeVariation ? ` · ${m.sizeVariation}` : ''} ({m.edibleGrams} g)
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  <TextField
+                    size="small"
+                    type="number"
+                    required
+                    label="Quantity"
+                    sx={{ width: { xs: '100%', sm: 140 }, minWidth: { xs: 0, sm: 140 } }}
+                    value={draft.quantity}
+                    onChange={(e) => {
+                      const quantity = clampQuantityInput(e.target.value);
+                      setDraft((d) => ({ ...d, quantity }));
+                      if (draft.measureId) applyMeasureGrams(draft.measureId, quantity);
+                    }}
+                    slotProps={{ htmlInput: { min: QUANTITY_MIN, max: QUANTITY_MAX, step: 0.1 } }}
+                    helperText={`${QUANTITY_MIN} to ${QUANTITY_MAX}`}
+                  />
+                </Stack>
+              )}
+            </Box>
+
+            <Box
+              sx={{
+                mb: 1.5,
+                px: 1.5,
+                py: 1.25,
+                borderRadius: 1,
+                border: '1px solid',
+                borderColor: 'divider',
+                bgcolor: 'background.default',
+              }}
+            >
+              <Typography variant="caption" color="text.secondary" display="block">
+                Edible grams (calculated)
+              </Typography>
+              <Typography variant="body1" fontWeight={700} color="primary.dark">
+                {draft.grams !== '' && draft.grams != null ? `${draft.grams} g` : '—'}
+              </Typography>
+              {(activeConversion?.ok && draft.measureMode === 'household') ||
+              (draft.conversionDetail && draft.measureMode === 'grams' && draft.unitId !== 'g') ? (
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
+                  {draft.measureMode === 'household' && activeConversion?.ok
+                    ? describeConversion(activeConversion)
+                    : draft.conversionDetail}
+                </Typography>
+              ) : null}
+            </Box>
 
             <TextField
               size="small"
               fullWidth
-              label="Menu / dish description"
+              label="Dish / menu description (optional)"
               placeholder="e.g. Aloo sabzi with chapati"
               value={draft.dishDescription}
               onChange={(e) => setDraft((d) => ({ ...d, dishDescription: e.target.value }))}
@@ -1032,22 +1047,11 @@ export default function FoodEntry() {
             <TextField
               size="small"
               fullWidth
-              label="Notes"
+              label="Notes (optional)"
               value={draft.notes}
               onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))}
               sx={{ mb: 1.5 }}
             />
-
-            {activeConversion?.ok && draft.measureMode === 'household' && (
-              <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }}>
-                Conversion: <strong>{describeConversion(activeConversion)}</strong>
-              </Alert>
-            )}
-            {draft.conversionDetail && draft.measureMode === 'grams' && draft.unitId !== 'g' && (
-              <Alert severity="info" variant="outlined" sx={{ mb: 1.5 }}>
-                {draft.conversionDetail}
-              </Alert>
-            )}
 
             {draftPreview?.incomplete && (
               <Alert severity="warning" variant="outlined" sx={{ mb: 1.5 }}>
@@ -1060,9 +1064,8 @@ export default function FoodEntry() {
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               spacing={1}
-              alignItems={{ xs: 'stretch', sm: 'center' }}
-              flexWrap="wrap"
               useFlexGap
+              sx={{ alignItems: { xs: 'stretch', sm: 'center' }, flexWrap: 'wrap' }}
             >
               <Button
                 variant="contained"
@@ -1124,20 +1127,22 @@ export default function FoodEntry() {
             <TableHead>
               <TableRow>
                 <TableCell>Food</TableCell>
+                <TableCell>Dish / menu</TableCell>
                 <TableCell>{isFullDay ? 'Day' : 'Meal'}</TableCell>
-                <TableCell align="right">Grams</TableCell>
+                <TableCell align="right">Qty</TableCell>
+                <TableCell>Unit</TableCell>
+                <TableCell align="right">Edible g</TableCell>
                 <TableCell>Food group</TableCell>
                 <TableCell>Validation</TableCell>
-                <TableCell>Notes</TableCell>
                 <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {entries.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7}>
+                  <TableCell colSpan={9}>
                     <Typography color="text.secondary" align="center" py={3}>
-                      No food items yet. Select a food and add it to the list.
+                      No food items yet. Map a reference food, enter quantity + unit, then add to the list.
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -1146,6 +1151,10 @@ export default function FoodEntry() {
                 const food = foodById[entry.foodId];
                 const calc = entryCalcs[entry.entryId];
                 const incomplete = calc?.incomplete;
+                const unitLabel =
+                  QUANTITY_UNITS.find((u) => u.id === entry.unitId)?.label ||
+                  entry.unitId ||
+                  (entry.measureId ? 'household' : 'g');
                 return (
                   <TableRow
                     key={entry.entryId}
@@ -1155,7 +1164,14 @@ export default function FoodEntry() {
                     sx={{ cursor: 'pointer' }}
                   >
                     <TableCell>{food?.name || entry.foodId}</TableCell>
+                    <TableCell sx={{ maxWidth: 140 }}>
+                      <Typography variant="body2" noWrap>
+                        {entry.dishDescription || '—'}
+                      </Typography>
+                    </TableCell>
                     <TableCell>{isFullDay ? 'Full day' : entry.meal}</TableCell>
+                    <TableCell align="right">{entry.quantity ?? '—'}</TableCell>
+                    <TableCell>{unitLabel}</TableCell>
                     <TableCell align="right">{entry.grams}</TableCell>
                     <TableCell>
                       {groupById[food?.foodGroupId]?.name || food?.foodGroupId || '—'}
@@ -1166,11 +1182,6 @@ export default function FoodEntry() {
                       ) : (
                         <Chip size="small" color="success" variant="outlined" label="OK" />
                       )}
-                    </TableCell>
-                    <TableCell sx={{ maxWidth: 160 }}>
-                      <Typography variant="body2" noWrap>
-                        {entry.notes || '—'}
-                      </Typography>
                     </TableCell>
                     <TableCell align="right" onClick={(e) => e.stopPropagation()}>
                       <IconButton size="small" aria-label="Edit" onClick={() => startEdit(entry)}>
@@ -1209,6 +1220,12 @@ export default function FoodEntry() {
         loading={saving}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
+      />
+
+      <FoodFormDialog
+        open={proposeOpen}
+        onClose={() => setProposeOpen(false)}
+        onSaved={() => setProposeOpen(false)}
       />
     </Box>
   );

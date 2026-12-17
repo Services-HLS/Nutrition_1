@@ -1,18 +1,18 @@
 :root {
-  /* George Institute purple (from georgeinstitute.org) + nutrition green */
-  --gi-purple: #6f2789;
-  --gi-purple-dark: #422467;
-  --gi-purple-deeper: #26153b;
-  --gi-purple-soft: #e9dfed;
+  /* George Institute logo purple + nutrition green */
+  --gi-purple: #422467;
+  --gi-purple-dark: #2f1848;
+  --gi-purple-deeper: #1c0f2c;
+  --gi-purple-soft: #ede8f2;
   --gi-green: #1f7a4d;
   --gi-green-dark: #145c39;
   --gi-green-soft: #e6f5ee;
   --gi-blue: #7faceb;
-  --gi-border: #e2d8ea;
+  --gi-border: #e3dceb;
   --gi-bg: #f7f5f9;
   --gi-text: #333132;
   --gi-muted: #4d4d4f;
-  --gi-header: #6f2789;
+  --gi-header: #422467;
   --gi-brand: #422467;
   color: var(--gi-text);
   font-family: 'Plus Jakarta Sans', 'Public Sans', 'Segoe UI', sans-serif;
@@ -160,20 +160,57 @@ body,
   }
 
   .MuiDialog-paper {
-    margin: 8px !important;
-    width: calc(100% - 16px) !important;
-    max-height: calc(100% - 16px) !important;
+    margin: 12px !important;
+    width: calc(100% - 24px) !important;
+    max-width: calc(100% - 24px) !important;
+    max-height: calc(100% - 24px) !important;
   }
 
   .MuiDialogActions-root {
     flex-wrap: wrap;
     gap: 8px;
-    padding: 12px 16px !important;
+    padding: 12px 16px 16px !important;
   }
 
   .MuiDialogActions-root .MuiButton-root {
     margin: 0 !important;
+    flex: 1 1 auto;
+    min-width: 120px;
   }
+}
+
+/* Desktop / tablet: keep dialog size caps (sm ≈ 520px). Never stretch full page. */
+@media (min-width: 600px) {
+  .MuiDialog-paper {
+    margin: 24px !important;
+  }
+
+  .MuiDialog-paperWidthXs {
+    max-width: 420px !important;
+  }
+
+  .MuiDialog-paperWidthSm {
+    max-width: 520px !important;
+  }
+
+  .MuiDialog-paperWidthMd {
+    max-width: 720px !important;
+  }
+
+  .MuiDialog-paperWidthLg {
+    max-width: 920px !important;
+  }
+
+  .MuiDialog-paperFullWidth.MuiDialog-paperWidthXs,
+  .MuiDialog-paperFullWidth.MuiDialog-paperWidthSm,
+  .MuiDialog-paperFullWidth.MuiDialog-paperWidthMd,
+  .MuiDialog-paperFullWidth.MuiDialog-paperWidthLg {
+    width: 100% !important;
+  }
+}
+
+.MuiDialogTitle-root + .MuiDialogContent-root {
+  padding-top: 20px !important;
 }
 
 .MuiTableHead-root .MuiTableCell-head,

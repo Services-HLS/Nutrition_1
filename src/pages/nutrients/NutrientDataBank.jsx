@@ -134,6 +134,8 @@ export default function NutrientDataBank() {
         title={`Nutrients · Version ${meta.referenceVersion || '—'}`}
         sx={{ mb: 2 }}
         bodySx={{ pb: 1 }}
+        showBack
+        backFallback="/dashboard"
       >
         <Box
           sx={{

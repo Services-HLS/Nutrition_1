@@ -35,7 +35,7 @@ export const ROLE_META = {
       'Run evaluation wizard, food lists, recalls, recipes and baskets',
       'Request recipe publish to reference foods',
       'View nutrient and food-group analysis',
-      'Generate Class A/B exports and reports',
+      'Generate Class A (original inputs) / Class B (analysed results) exports and adequacy reports',
     ],
   },
   operator: {

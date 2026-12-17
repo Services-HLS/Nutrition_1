@@ -87,21 +87,17 @@ export default function FoodDetail() {
       <PageHeader
         title={food.name}
         subtitle={`${food.code} · ${group?.name || food.foodGroupId || '—'} · Source ${food.source || '—'} · v${food.sourceVersion || meta.referenceVersion || '—'}`}
+        backFallback="/foods"
         breadcrumbs={[
           { label: 'Reference Foods', to: '/foods' },
           { label: food.name },
         ]}
         actions={
-          <>
-            <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/foods')}>
-              Back
+          canManage ? (
+            <Button variant="contained" startIcon={<EditIcon />} onClick={() => setEditOpen(true)}>
+              Edit
             </Button>
-            {canManage && (
-              <Button variant="contained" startIcon={<EditIcon />} onClick={() => setEditOpen(true)}>
-                Edit
-              </Button>
-            )}
-          </>
+          ) : null
         }
       />
 

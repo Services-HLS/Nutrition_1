@@ -5,7 +5,7 @@ export default function StatCard({
   value,
   subtitle,
   icon,
-  accent = '#6F2789',
+  accent = '#422467',
   onClick,
 }) {
   const clickable = typeof onClick === 'function';

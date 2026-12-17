@@ -22,6 +22,8 @@ import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
 import { formatDate } from '../../utils/formatters.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 export default function AuditLogs() {
   const { enqueueSnackbar } = useSnackbar();
@@ -93,6 +95,9 @@ export default function AuditLogs() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Typography variant="h4" component="h1" mb={0.5}>
         Audit logs
       </Typography>

@@ -25,6 +25,8 @@ import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
 import { formatDate, formatNutrientValue } from '../../utils/formatters.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const COMPARE_CODES = ['ENERC', 'PROTCNT', 'FE', 'CA', 'VITC'];
 
@@ -189,6 +191,9 @@ export default function VersionManagement() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"

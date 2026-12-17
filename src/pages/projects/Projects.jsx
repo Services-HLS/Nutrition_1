@@ -36,6 +36,8 @@ import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
 import { formatDate } from '../../utils/formatters.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const EMPTY_FORM = {
   name: '',
@@ -181,6 +183,9 @@ export default function Projects() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -409,7 +414,7 @@ export default function Projects() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={!!confirm} onClose={() => setConfirm(null)}>
+      <Dialog open={!!confirm} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth>
         <DialogTitle>
           {confirm?.type === 'archive' ? 'Archive project?' : 'Delete project?'}
         </DialogTitle>

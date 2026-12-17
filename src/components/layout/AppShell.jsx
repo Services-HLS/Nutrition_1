@@ -3,7 +3,6 @@ import {
   AppBar,
   Badge,
   Box,
-  Chip,
   Divider,
   Drawer,
   IconButton,
@@ -36,14 +35,17 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import GroupOutlinedIcon from '@mui/icons-material/GroupOutlined';
 import ShoppingBasketOutlinedIcon from '@mui/icons-material/ShoppingBasketOutlined';
+import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import StraightenOutlinedIcon from '@mui/icons-material/StraightenOutlined';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
-import { getRoleMeta } from '../../utils/permissions.js';
 import AccessDenied from '../common/AccessDenied.jsx';
 
 const DRAWER_WIDTH = 260;
 
+/** Role nav aligned to BRD Users and Roles + §5 workflows. */
 const NAV_BY_ROLE = {
   admin: [
     { label: 'Dashboard', path: '/dashboard', icon: DashboardOutlinedIcon },
@@ -51,10 +53,13 @@ const NAV_BY_ROLE = {
     { label: 'Users', path: '/users', icon: GroupOutlinedIcon },
     { label: 'Foods', path: '/foods', icon: RestaurantOutlinedIcon },
     { label: 'Nutrients', path: '/nutrients', icon: ScienceOutlinedIcon },
+    { label: 'Food groups', path: '/food-groups', icon: CategoryOutlinedIcon },
+    { label: 'Measures', path: '/measures', icon: StraightenOutlinedIcon },
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
     { label: 'Approvals', path: '/approvals', icon: ApprovalOutlinedIcon },
     { label: 'Projects', path: '/projects', icon: FolderOutlinedIcon },
     { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
+    { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
     { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
     { label: 'Settings', path: '/settings', icon: SettingsOutlinedIcon },
@@ -69,6 +74,8 @@ const NAV_BY_ROLE = {
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
     { label: 'Baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
     { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
+    { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
+    { label: 'Bulk import', path: '/import', icon: UploadFileOutlinedIcon },
     { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
   ],
@@ -82,16 +89,17 @@ const NAV_BY_ROLE = {
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
     { label: 'Baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
     { label: 'Analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
-    { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
+    { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
     { label: 'Bulk import', path: '/import', icon: UploadFileOutlinedIcon },
+    { label: 'Work queue', path: '/work-queue', icon: WorkOutlineOutlinedIcon },
     { label: 'Exports', path: '/exports', icon: FileDownloadOutlinedIcon },
   ],
 };
 
 const MOBILE_NAV = {
-  admin: ['/dashboard', '/approvals', '/projects', '/work-queue', '/exports'],
+  admin: ['/dashboard', '/approvals', '/projects', '/analysis/nutrients', '/exports'],
   researcher: ['/dashboard', '/food-entry', '/participants', '/analysis/nutrients', '/exports'],
-  operator: ['/dashboard', '/food-entry', '/participants', '/analysis/nutrients', '/work-queue'],
+  operator: ['/dashboard', '/food-entry', '/participants', '/analysis/nutrients', '/exports'],
 };
 
 function isActivePath(pathname, path) {
@@ -117,7 +125,6 @@ export default function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [deniedPath, setDeniedPath] = useState('');
 
-  const roleMeta = getRoleMeta(role);
   const navItems = NAV_BY_ROLE[role] || NAV_BY_ROLE.operator;
   const mobileItems = useMemo(() => {
     const paths = MOBILE_NAV[role] || MOBILE_NAV.operator;
@@ -147,22 +154,23 @@ export default function AppShell() {
 
   const drawerContent = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1, px: 2, py: 2 }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          px: 2,
+          pt: 2,
+          pb: 1.5,
+        }}
+      >
         <StackBrand />
         {isMobile && (
           <IconButton onClick={() => setMobileOpen(false)} aria-label="Close menu" size="small">
             <CloseIcon />
           </IconButton>
         )}
-      </Box>
-      <Box sx={{ px: 2, pb: 1.5 }}>
-        <Typography variant="caption" color="text.secondary">
-          Signed in
-        </Typography>
-        <Typography variant="subtitle2" noWrap>
-          {currentUser?.name || 'User'}
-        </Typography>
-        <Chip size="small" color="secondary" label={roleMeta?.shortLabel || role} sx={{ mt: 0.75 }} />
       </Box>
       <Divider />
       <Box sx={{ flex: 1, overflowY: 'auto', px: 1.25, py: 1.5 }}>
@@ -233,23 +241,34 @@ export default function AppShell() {
                 <MenuIcon />
               </IconButton>
             )}
-            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.25 }}>
-              <Box className="gi-login-logo-plate gi-login-logo-plate--header">
-                <img src="/tgi-header-logo.svg" alt="The George Institute for Global Health" />
-              </Box>
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <Typography
                 sx={{
                   fontFamily: '"Sora", sans-serif',
-                  fontWeight: 700,
-                  fontSize: { xs: '0.88rem', sm: '1.05rem' },
+                  fontWeight: 800,
+                  fontSize: { xs: '0.92rem', sm: '1.08rem' },
                   color: 'primary.dark',
+                  lineHeight: 1.2,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  display: { xs: 'none', md: 'block' },
                 }}
               >
                 TGI Nutrient Lab
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  color: 'secondary.dark',
+                  fontWeight: 650,
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  display: { xs: 'none', sm: 'block' },
+                }}
+              >
+                Nutrition research workspace
               </Typography>
             </Box>
             <Tooltip title="Notifications">
@@ -385,25 +404,9 @@ export default function AppShell() {
 
 function StackBrand() {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 0.75, minWidth: 0, width: '100%' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', minWidth: 0, width: '100%' }}>
       <Box className="gi-login-logo-plate gi-login-logo-plate--sidebar">
         <img src="/tgi-header-logo.svg" alt="The George Institute for Global Health" />
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography
-          sx={{
-            fontFamily: '"Sora", sans-serif',
-            fontWeight: 800,
-            fontSize: '0.95rem',
-            color: 'primary.dark',
-            lineHeight: 1.2,
-          }}
-        >
-          TGI Nutrient Lab
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'secondary.dark', fontWeight: 650 }} noWrap>
-          Nutrition research workspace
-        </Typography>
       </Box>
     </Box>
   );

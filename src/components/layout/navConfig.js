@@ -12,7 +12,6 @@ import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined';
 import ShowChartOutlinedIcon from '@mui/icons-material/ShowChartOutlined';
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
 import GradientOutlinedIcon from '@mui/icons-material/GradientOutlined';
-import Diversity2OutlinedIcon from '@mui/icons-material/Diversity2Outlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
@@ -215,12 +214,6 @@ export const MODULE_TABS = [
             roles: ['admin', 'researcher'],
           },
           {
-            label: 'Diet Diversity',
-            path: '/analysis/diversity',
-            icon: Diversity2OutlinedIcon,
-            roles: ['admin', 'researcher'],
-          },
-          {
             label: 'Nutrient Gradient',
             path: '/reports',
             icon: GradientOutlinedIcon,
@@ -403,7 +396,6 @@ export const ROUTE_TITLES = {
   '/analysis': 'Analysis',
   '/analysis/nutrients': 'By Nutrient Intake',
   '/analysis/food-groups': 'By Food Group',
-  '/analysis/diversity': 'Diet Diversity',
   '/reports': 'Reports',
   '/exports': 'Exports',
 };

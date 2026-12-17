@@ -27,6 +27,7 @@ import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
 import HistoryOutlinedIcon from '@mui/icons-material/HistoryOutlined';
 import PersonAddAltOutlinedIcon from '@mui/icons-material/PersonAddAltOutlined';
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
@@ -53,14 +54,14 @@ const FREQUENT_TABS = {
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
     { label: 'Food baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
     { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
-    { label: 'Notifications', path: '/notifications', icon: NotificationsOutlinedIcon },
+    { label: 'Bulk import', path: '/import', icon: UploadFileOutlinedIcon },
   ],
   operator: [
     { label: 'Participants', path: '/participants', icon: PersonAddAltOutlinedIcon },
     { label: 'Dietary recalls', path: '/recalls', icon: AssignmentOutlinedIcon },
     { label: 'Nutrient analysis', path: '/analysis/nutrients', icon: ShowChartOutlinedIcon },
     { label: 'Recipes', path: '/recipes', icon: MenuBookOutlinedIcon },
-    { label: 'Food baskets', path: '/baskets', icon: ShoppingBasketOutlinedIcon },
+    { label: 'Bulk import', path: '/import', icon: UploadFileOutlinedIcon },
     { label: 'Reports', path: '/reports', icon: AssessmentOutlinedIcon },
   ],
 };
@@ -100,19 +101,13 @@ export default function Dashboard() {
 
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
-      <DietCalPanel
-        title="Workspace overview"
-        sx={{ mb: 2.5 }}
-        collapsible
-        defaultExpanded={false}
-        toggleOnHeader={false}
-      >
+      <DietCalPanel title="Workspace overview" sx={{ mb: 2.5 }}>
         <Box
           sx={{
             mb: 2,
             p: { xs: 1.5, sm: 2 },
             borderRadius: 2,
-            background: 'linear-gradient(135deg, #6f2789 0%, #422467 62%, #1f7a4d 140%)',
+            background: 'linear-gradient(135deg, #422467 0%, #2f1848 62%, #1f7a4d 140%)',
             color: '#fff',
           }}
         >
@@ -206,8 +201,8 @@ export default function Dashboard() {
                 display: 'flex',
                 flexDirection: 'column',
                 border: '1.5px solid',
-                borderColor: index % 2 === 0 ? 'rgba(111,39,137,0.28)' : 'rgba(31,122,77,0.32)',
-                bgcolor: index % 2 === 0 ? '#f7f1fa' : '#eef8f2',
+                borderColor: index % 2 === 0 ? 'rgba(66,36,103,0.28)' : 'rgba(31,122,77,0.32)',
+                bgcolor: index % 2 === 0 ? '#ede8f2' : '#eef8f2',
                 borderRadius: 2,
                 fontFamily: 'inherit',
                 width: '100%',
@@ -236,7 +231,7 @@ export default function Dashboard() {
             value={stats?.projectCount ?? projects.length}
             subtitle={`${stats?.activeProjectCount ?? 0} active`}
             icon={<FolderOutlinedIcon />}
-            accent="#6F2789"
+            accent="#422467"
             onClick={() => navigate('/projects')}
           />
         </Grid>
@@ -287,7 +282,7 @@ export default function Dashboard() {
             title="Unread"
             value={stats?.unreadNotificationCount ?? 0}
             icon={<NotificationsOutlinedIcon />}
-            accent="#26153B"
+            accent="#2F1848"
             onClick={() => navigate('/notifications')}
           />
         </Grid>

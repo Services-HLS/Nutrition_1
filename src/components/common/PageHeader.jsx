@@ -1,14 +1,57 @@
-import { Box, Breadcrumbs, Link, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Box, Breadcrumbs, Button, Link, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 
-export default function PageHeader({ title, subtitle, breadcrumbs, actions, icon }) {
+function goBack(navigate, fallback) {
+  const idx = window.history.state?.idx;
+  if (typeof idx === 'number' && idx > 0) {
+    navigate(-1);
+    return;
+  }
+  if (window.history.length > 1) {
+    navigate(-1);
+    return;
+  }
+  navigate(fallback || '/dashboard');
+}
+
+export default function PageHeader({
+  title,
+  subtitle,
+  breadcrumbs,
+  actions,
+  icon,
+  showBack = true,
+  backFallback = '/dashboard',
+  backLabel = 'Back',
+}) {
+  const navigate = useNavigate();
+
   return (
     <Box
       className="dc-panel"
       sx={{ mb: 2.5, minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}
     >
       <Box className="dc-panel-header">
+        {showBack ? (
+          <Button
+            size="small"
+            color="inherit"
+            startIcon={<ArrowBackIcon />}
+            onClick={() => goBack(navigate, backFallback)}
+            sx={{
+              color: 'inherit',
+              borderColor: 'rgba(255,255,255,0.45)',
+              bgcolor: 'rgba(255,255,255,0.12)',
+              flexShrink: 0,
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.22)', borderColor: 'rgba(255,255,255,0.7)' },
+            }}
+            variant="outlined"
+          >
+            {backLabel}
+          </Button>
+        ) : null}
         {icon ? (
           <Box
             sx={{

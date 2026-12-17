@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Box, Collapse, IconButton } from '@mui/material';
+import { Box, Button, Collapse, IconButton } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useNavigate } from 'react-router-dom';
 
 export default function DietCalPanel({
   title,
@@ -11,9 +13,27 @@ export default function DietCalPanel({
   collapsible = false,
   defaultExpanded = true,
   toggleOnHeader = true,
+  showBack = false,
+  backFallback = '/dashboard',
+  backLabel = 'Back',
 }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
+  const navigate = useNavigate();
   const headerToggles = collapsible && toggleOnHeader;
+
+  const handleBack = (e) => {
+    e?.stopPropagation?.();
+    const idx = window.history.state?.idx;
+    if (typeof idx === 'number' && idx > 0) {
+      navigate(-1);
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    navigate(backFallback);
+  };
 
   return (
     <Box className="dc-panel" sx={sx}>
@@ -43,6 +63,27 @@ export default function DietCalPanel({
               : undefined
           }
         >
+          {showBack ? (
+            <Button
+              size="small"
+              color="inherit"
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={handleBack}
+              sx={{
+                color: 'inherit',
+                borderColor: 'rgba(255,255,255,0.45)',
+                bgcolor: 'rgba(255,255,255,0.12)',
+                flexShrink: 0,
+                '&:hover': {
+                  bgcolor: 'rgba(255,255,255,0.22)',
+                  borderColor: 'rgba(255,255,255,0.7)',
+                },
+              }}
+            >
+              {backLabel}
+            </Button>
+          ) : null}
           <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>{title}</Box>
           {actions ? (
             <Box

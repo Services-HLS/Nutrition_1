@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
+import PageHeader from '../../components/common/PageHeader.jsx';
 
 const RDA_CODES = [
   'ENERC',
@@ -95,28 +96,6 @@ export default function Settings() {
     }));
   };
 
-  const updateDiversity = (key, value) => {
-    setSettings((s) => ({
-      ...s,
-      dietDiversity: {
-        ...(s.dietDiversity || {}),
-        [key]: value,
-      },
-    }));
-  };
-
-  const updateGroupMin = (foodGroupId, minGrams) => {
-    setSettings((s) => {
-      const groups = [...(s.dietDiversity?.groups || [])];
-      const idx = groups.findIndex((g) => g.foodGroupId === foodGroupId);
-      if (idx >= 0) groups[idx] = { ...groups[idx], minGrams: Number(minGrams) || 0 };
-      return {
-        ...s,
-        dietDiversity: { ...(s.dietDiversity || {}), groups },
-      };
-    });
-  };
-
   const handleSave = async () => {
     if (!canManage) return;
     setSaving(true);
@@ -152,33 +131,23 @@ export default function Settings() {
 
   return (
     <Box>
-      <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        justifyContent="space-between"
-        alignItems={{ xs: 'stretch', sm: 'center' }}
-        spacing={2}
-        mb={3}
-      >
-        <Box>
-          <Typography variant="h4" component="h1">
-            Settings
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Application config, RDA samples, and diet diversity thresholds
-          </Typography>
-        </Box>
-        {canManage && (
-          <Button
-            variant="contained"
-            startIcon={<SaveIcon />}
-            onClick={handleSave}
-            disabled={saving}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
-          >
-            Save settings
-          </Button>
-        )}
-      </Stack>
+      <PageHeader
+        title="Settings"
+        subtitle="Application config and recommendation (RDA) samples"
+        backFallback="/dashboard"
+        actions={
+          canManage ? (
+            <Button
+              variant="contained"
+              startIcon={<SaveIcon />}
+              onClick={handleSave}
+              disabled={saving}
+            >
+              Save settings
+            </Button>
+          ) : null
+        }
+      />
 
       <Stack spacing={3}>
         <Box>
@@ -264,65 +233,6 @@ export default function Settings() {
           </TableContainer>
         </Box>
 
-        <Box>
-          <Typography variant="h6" mb={1}>
-            Diet diversity config
-          </Typography>
-          <Stack spacing={2} maxWidth={480} mb={2}>
-            <TextField
-              label="Scoring method"
-              value={settings.dietDiversity?.scoringMethod || ''}
-              onChange={(e) => updateDiversity('scoringMethod', e.target.value)}
-              disabled={!canManage}
-              fullWidth
-            />
-            <TextField
-              label="Max score"
-              type="number"
-              value={settings.dietDiversity?.maxScore ?? ''}
-              onChange={(e) => updateDiversity('maxScore', Number(e.target.value) || 0)}
-              disabled={!canManage}
-              fullWidth
-            />
-            <TextField
-              label="Disclaimer"
-              value={settings.dietDiversity?.disclaimer || ''}
-              onChange={(e) => updateDiversity('disclaimer', e.target.value)}
-              disabled={!canManage}
-              fullWidth
-              multiline
-              minRows={2}
-            />
-          </Stack>
-          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 400 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Food group ID</TableCell>
-                  <TableCell align="right">Min grams</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {(settings.dietDiversity?.groups || []).map((g) => (
-                  <TableRow key={g.foodGroupId}>
-                    <TableCell>{g.foodGroupId}</TableCell>
-                    <TableCell align="right">
-                      <TextField
-                        size="small"
-                        type="number"
-                        value={g.minGrams ?? ''}
-                        onChange={(e) => updateGroupMin(g.foodGroupId, e.target.value)}
-                        disabled={!canManage}
-                        sx={{ width: 100 }}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </Box>
-
         {canReset && (
           <Box>
             <Typography variant="h6" mb={1}>
@@ -340,7 +250,7 @@ export default function Settings() {
         )}
       </Stack>
 
-      <Dialog open={resetOpen} onClose={() => setResetOpen(false)}>
+      <Dialog open={resetOpen} onClose={() => setResetOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Reset seed data?</DialogTitle>
         <DialogContent>
           <Typography sx={{ overflowWrap: 'anywhere' }}>

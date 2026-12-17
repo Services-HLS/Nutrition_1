@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
+  Button,
   FormControl,
   InputLabel,
   MenuItem,
@@ -16,6 +18,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
+import DownloadIcon from '@mui/icons-material/Download';
 import {
   Bar,
   BarChart,
@@ -32,11 +35,16 @@ import {
 import { useData } from '../../context/DataContext';
 import { formatDate, formatNumber } from '../../utils/formatters';
 import { calculateFoodGroupGrams, stampCalculation } from '../../services/calculation';
+import { exportToCSV } from '../../services/importExport';
 import PageHeader from '../../components/common/PageHeader';
+import AnalysisTabs, { buildAnalysisQuery } from './AnalysisTabs';
 
 const CHART_COLORS = ['#0D3B66', '#1B9AAA', '#3D7EA6', '#5BA3B8', '#8BB8C9', '#F4A261', '#2A9D8F', '#E76F51', '#264653', '#E9C46A', '#A8DADC', '#457B9D'];
+const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
 export default function FoodGroupAnalysis() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const {
     projects = [],
     participants = [],
@@ -48,9 +56,14 @@ export default function FoodGroupAnalysis() {
     settings = {},
   } = useData();
 
-  const [projectId, setProjectId] = useState(projects[0]?.id || '');
-  const [participantId, setParticipantId] = useState('all');
-  const [recallId, setRecallId] = useState('all');
+  const [projectId, setProjectId] = useState(
+    () => searchParams.get('projectId') || projects[0]?.id || ''
+  );
+  const [participantId, setParticipantId] = useState(() => searchParams.get('participantId') || 'all');
+  const [recallId, setRecallId] = useState(() => searchParams.get('recallId') || 'all');
+  const [meal, setMeal] = useState(() => searchParams.get('meal') || 'all');
+
+  const filterParams = buildAnalysisQuery({ projectId, participantId, recallId, meal });
 
   const filteredParticipants = useMemo(
     () => participants.filter((p) => !projectId || p.projectId === projectId),
@@ -74,8 +87,12 @@ export default function FoodGroupAnalysis() {
         : filteredRecalls
       ).map((r) => r.recallId)
     );
-    return foodEntries.filter((e) => recallIds.has(e.recallId));
-  }, [foodEntries, recalls, filteredRecalls, recallId]);
+    return foodEntries.filter(
+      (e) =>
+        recallIds.has(e.recallId) &&
+        (meal === 'all' || meal === 'Full day' || e.meal === meal)
+    );
+  }, [foodEntries, recalls, filteredRecalls, recallId, meal]);
 
   const analysis = useMemo(() => {
     const gramsMap = calculateFoodGroupGrams(scopedEntries, foods, foodGroups);
@@ -96,25 +113,36 @@ export default function FoodGroupAnalysis() {
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
-        title="Food Group Analysis"
-        subtitle="Edible grams consumed by food group"
+        title="Food-group analysis"
+        subtitle="Same four-layer scope as nutrient analysis. Review edible grams by food group, then export."
+        backFallback="/analysis/nutrients"
       />
 
+      <AnalysisTabs filterParams={filterParams} />
+
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
+        <Typography variant="subtitle2" sx={{ mb: 0.5, color: 'primary.dark' }}>
+          Four-layer filters
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+          1 Project → 2 Participant → 3 Recall → 4 Meal. Filters carry through to Exports.
+        </Typography>
         <Stack
           className="gi-toolbar"
           direction={{ xs: 'column', md: 'row' }}
           spacing={2}
+          flexWrap="wrap"
+          useFlexGap
         >
           <FormControl
             size="small"
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="fg-prj">Project</InputLabel>
+            <InputLabel id="fg-prj">1 · Project</InputLabel>
             <Select
               labelId="fg-prj"
-              label="Project"
+              label="1 · Project"
               value={projectId}
               onChange={(e) => {
                 setProjectId(e.target.value);
@@ -134,10 +162,10 @@ export default function FoodGroupAnalysis() {
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="fg-part">Participant</InputLabel>
+            <InputLabel id="fg-part">2 · Participant</InputLabel>
             <Select
               labelId="fg-part"
-              label="Participant"
+              label="2 · Participant"
               value={participantId}
               onChange={(e) => {
                 setParticipantId(e.target.value);
@@ -157,10 +185,10 @@ export default function FoodGroupAnalysis() {
             fullWidth
             sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', md: 'auto' } }}
           >
-            <InputLabel id="fg-rec">Recall</InputLabel>
+            <InputLabel id="fg-rec">3 · Recall</InputLabel>
             <Select
               labelId="fg-rec"
-              label="Recall"
+              label="3 · Recall"
               value={recallId}
               onChange={(e) => setRecallId(e.target.value)}
             >
@@ -172,6 +200,72 @@ export default function FoodGroupAnalysis() {
               ))}
             </Select>
           </FormControl>
+          <FormControl
+            size="small"
+            fullWidth
+            sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', md: 'auto' } }}
+          >
+            <InputLabel id="fg-meal">4 · Meal</InputLabel>
+            <Select
+              labelId="fg-meal"
+              label="4 · Meal"
+              value={meal}
+              onChange={(e) => setMeal(e.target.value)}
+            >
+              <MenuItem value="all">All meals</MenuItem>
+              <MenuItem value="Full day">Full day</MenuItem>
+              {MEALS.map((m) => (
+                <MenuItem key={m} value={m}>
+                  {m}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        </Stack>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2 }}>
+          <Button
+            variant="contained"
+            color="secondary"
+            startIcon={<DownloadIcon />}
+            onClick={() => {
+              const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+              const rows = (analysis.rows || []).map((r) => ({
+                projectId,
+                participantId,
+                recallId,
+                meal,
+                foodGroupId: r.foodGroupId,
+                foodGroupCode: r.code,
+                foodGroupName: r.name,
+                grams: r.grams,
+                entryCount: r.entryCount,
+              }));
+              exportToCSV(rows, `food_groups_${projectId}_${stamp}.csv`);
+            }}
+          >
+            Export filtered analysis (CSV)
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const params = new URLSearchParams(filterParams);
+              params.set('class', 'analysed_results');
+              params.set('dataset', 'foodGroupSummaries');
+              params.set('from', 'analysis');
+              navigate(`/exports?${params.toString()}`);
+            }}
+          >
+            Continue to Exports
+          </Button>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              const params = new URLSearchParams(filterParams);
+              navigate(`/reports?${params.toString()}`);
+            }}
+          >
+            Open custom reports
+          </Button>
         </Stack>
       </Paper>
 
@@ -240,7 +334,6 @@ export default function FoodGroupAnalysis() {
               <TableCell>Code</TableCell>
               <TableCell align="right">Grams consumed</TableCell>
               <TableCell align="right">% of total</TableCell>
-              <TableCell align="right">Diversity min (g)</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -255,7 +348,6 @@ export default function FoodGroupAnalysis() {
                     : '0.0'}
                   %
                 </TableCell>
-                <TableCell align="right">{formatNumber(row.diversityMinGrams ?? 0, 0)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

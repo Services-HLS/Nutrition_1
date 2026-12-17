@@ -33,6 +33,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can } from '../../utils/permissions.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const EMPTY_FORM = {
   participantId: '',
@@ -202,6 +204,9 @@ export default function Participants() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -247,7 +252,7 @@ export default function Participants() {
             onChange={(e) => onProjectFilterChange(e.target.value)}
           >
             <MenuItem value="all">All projects</MenuItem>
-            <MenuItem value="individual">Individual (no project)</MenuItem>
+            <MenuItem value="individual">None</MenuItem>
             {projects.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name}
@@ -438,7 +443,7 @@ export default function Participants() {
                 value={form.projectId}
                 onChange={(e) => setForm((f) => ({ ...f, projectId: e.target.value }))}
               >
-                <MenuItem value="">Individual (no project)</MenuItem>
+                <MenuItem value="">None</MenuItem>
                 {projects
                   .filter((p) => p.status === 'active')
                   .map((p) => (
@@ -486,7 +491,7 @@ export default function Participants() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
         <DialogTitle>Delete participant?</DialogTitle>
         <DialogContent>
           <Typography>

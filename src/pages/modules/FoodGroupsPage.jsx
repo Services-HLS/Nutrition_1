@@ -6,14 +6,13 @@ export default function FoodGroupsPage() {
   return (
     <ResourceTablePage
       title="Food Groups"
-      subtitle="Groups used for classification and diet diversity scoring"
+      subtitle="Groups used for food classification and analysis"
       rows={foodGroups}
       idKey="id"
       searchKeys={['name', 'code']}
       columns={[
         { key: 'code', label: 'Code' },
         { key: 'name', label: 'Name' },
-        { key: 'diversityMinGrams', label: 'Diversity min (g)' },
       ]}
     />
   );

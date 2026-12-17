@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Box, Paper, Typography, Grid } from '@mui/material';
+import { Box, Paper } from '@mui/material';
 import {
   Bar,
   BarChart,
@@ -15,7 +15,6 @@ import {
   calculateFoodEntryNutrients,
   aggregateNutrients,
   calculateFoodGroupGrams,
-  calculateDietDiversityScore,
 } from '../../services/calculation.js';
 
 export function NutrientAnalysisPage() {
@@ -84,64 +83,6 @@ export function FoodGroupAnalysisPage() {
           </BarChart>
         </ResponsiveContainer>
       </Paper>
-    </Box>
-  );
-}
-
-export function DietDiversityPage() {
-  const { foodEntries, foods, foodGroups, settings } = useData();
-
-  const score = useMemo(() => {
-    const groupGrams = calculateFoodGroupGrams(foodEntries, foods, foodGroups);
-    return calculateDietDiversityScore(groupGrams, settings?.dietDiversity);
-  }, [foodEntries, foods, foodGroups, settings]);
-
-  const metGroups = (score?.details || []).filter((d) => d.met);
-
-  return (
-    <Box>
-      <PageHeader
-        title="Diet Diversity"
-        subtitle="Group-count diversity scoring from configured minimum grams"
-      />
-      <Grid container spacing={2}>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Paper sx={{ p: 3, textAlign: 'center' }}>
-            <Typography variant="subtitle2" color="text.secondary">
-              Diversity score
-            </Typography>
-            <Typography
-              variant="h3"
-              color="primary.main"
-              fontWeight={700}
-              sx={{ fontSize: { xs: '2rem', md: '2.5rem' }, overflowWrap: 'anywhere' }}
-            >
-              {score?.score ?? '—'}
-              <Typography component="span" variant="h6" color="text.secondary">
-                {' '}
-                / {score?.maxScore ?? settings?.dietDiversity?.maxScore ?? '—'}
-              </Typography>
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>
-              Groups meeting minimum grams
-            </Typography>
-            {metGroups.map((g) => (
-              <Typography key={g.foodGroupId} variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                • {g.name} ({g.grams} g ≥ {g.minGrams} g)
-              </Typography>
-            ))}
-            {metGroups.length === 0 && (
-              <Typography variant="body2" color="text.secondary">
-                No groups currently meet the minimum thresholds across all entries.
-              </Typography>
-            )}
-          </Paper>
-        </Grid>
-      </Grid>
     </Box>
   );
 }

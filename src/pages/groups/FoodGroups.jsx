@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  DialogTitle,
   IconButton,
   Stack,
   Table,
@@ -21,7 +22,6 @@ import AddIcon from '@mui/icons-material/Add';
 import { useAuth } from '../../context/AuthContext';
 import { useData } from '../../context/DataContext';
 import { can } from '../../utils/permissions';
-import { formatNumber } from '../../utils/formatters';
 import { useNotify } from '../../hooks/useNotify';
 import DietCalPanel, { ActionTile } from '../../components/common/DietCalPanel';
 
@@ -91,7 +91,7 @@ export default function FoodGroups() {
 
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
-      <DietCalPanel title="Food Groups" sx={{ mb: 2 }}>
+      <DietCalPanel title="Food Groups" sx={{ mb: 2 }} showBack backFallback="/dashboard">
         <Box
           sx={{
             mb: 2,
@@ -138,7 +138,6 @@ export default function FoodGroups() {
               <TableRow>
                 <TableCell>Name</TableCell>
                 <TableCell>Code</TableCell>
-                <TableCell align="right">Diversity min (g)</TableCell>
                 <TableCell align="right">Foods</TableCell>
                 {canManage && <TableCell align="right">Actions</TableCell>}
               </TableRow>
@@ -154,7 +153,6 @@ export default function FoodGroups() {
                 >
                   <TableCell>{g.name}</TableCell>
                   <TableCell>{g.code}</TableCell>
-                  <TableCell align="right">{formatNumber(g.diversityMinGrams ?? 0, 0)}</TableCell>
                   <TableCell align="right">{foodCountByGroup[g.id] || 0}</TableCell>
                   {canManage && (
                     <TableCell align="right" onClick={(e) => e.stopPropagation()}>
@@ -171,8 +169,8 @@ export default function FoodGroups() {
       </DietCalPanel>
 
       <Dialog open={editOpen} onClose={() => !saving && setEditOpen(false)} maxWidth="sm" fullWidth>
-        <Box className="dc-panel-header">{mode === 'add' ? 'Add / Edit Food Group' : 'Add / Edit Food Group'}</Box>
-        <DialogContent sx={{ pt: 2 }}>
+        <DialogTitle>Add / Edit Food Group</DialogTitle>
+        <DialogContent>
           {mode === 'add' ? (
             <Box className="dc-or-split">
               <Box>
@@ -229,13 +227,6 @@ export default function FoodGroups() {
                 fullWidth
                 value={form.code}
                 onChange={(e) => setForm((f) => ({ ...f, code: e.target.value }))}
-              />
-              <TextField
-                label="Diversity minimum grams"
-                type="number"
-                fullWidth
-                value={form.diversityMinGrams}
-                onChange={(e) => setForm((f) => ({ ...f, diversityMinGrams: e.target.value }))}
               />
               <Typography variant="caption" color="text.secondary">
                 *Note: You can edit food groups you manage.

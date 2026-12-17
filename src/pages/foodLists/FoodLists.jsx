@@ -30,6 +30,8 @@ import * as api from '../../services/api.js';
 import { FOOD_LIST_TYPES } from '../../data/workflowConstants.js';
 import { can } from '../../utils/permissions.js';
 import DietCalPanel from '../../components/common/DietCalPanel';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const EMPTY = {
   name: '',
@@ -99,6 +101,9 @@ export default function FoodLists() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"
@@ -111,7 +116,7 @@ export default function FoodLists() {
             Food lists
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Curated lists for market-basket, FFQ, and menu evaluation (BRD food-list workflow)
+            Curated lists for market-basket, FFQ, and menu evaluation
           </Typography>
         </Box>
         <Stack

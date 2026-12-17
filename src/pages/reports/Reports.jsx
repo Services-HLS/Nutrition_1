@@ -1,118 +1,253 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Box,
+  Button,
+  Checkbox,
+  Chip,
   FormControl,
-  InputLabel,
+  FormControlLabel,
+  InputAdornment,
   MenuItem,
+  OutlinedInput,
+  Paper,
   Select,
   Stack,
   Tab,
-  Tabs,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
+  TableSortLabel,
+  Tabs,
+  TextField,
   Typography,
 } from '@mui/material';
+import DownloadIcon from '@mui/icons-material/Download';
+import SearchIcon from '@mui/icons-material/Search';
+import TuneIcon from '@mui/icons-material/Tune';
+import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import RestaurantOutlinedIcon from '@mui/icons-material/RestaurantOutlined';
+import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useSearchParams } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
 import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
+import { exportToXLSX, exportToXLSXMultiSheet } from '../../services/importExport.js';
+import { formatNutrientValue, formatNumber } from '../../utils/formatters.js';
+import PageHeader from '../../components/common/PageHeader.jsx';
+import AnalysisTabs, { buildAnalysisQuery } from '../analysis/AnalysisTabs.jsx';
+import CustomReportDialog from './CustomReportDialog.jsx';
 import {
-  calculateDietDiversityScore,
-  calculateFoodGroupGrams,
-  calculateParticipantTotals,
-  calculateProjectTotals,
-  calculateRecipeNutrients,
-  calculateRecallSummary,
-  aggregateNutrients,
-  calculateFoodEntryNutrients,
-} from '../../services/calculation.js';
-import { formatNutrientValue } from '../../utils/formatters.js';
+  DEFAULT_FOOD_GROUP_IDS,
+  DEFAULT_NUTRIENT_CODES,
+  MEAL_OPTIONS,
+  aggregateByFoodGroup,
+  aggregateByFoodItem,
+  aggregateByNutrient,
+  buildExportSheets,
+  buildReportLines,
+  summarizeLines,
+} from './reportEngine.js';
 
-const CHART_NUTRIENTS = ['ENERC', 'PROTCNT', 'FAT', 'CHOCDF', 'FE', 'CA'];
+const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
-function TabPanel({ value, index, children }) {
-  if (value !== index) return null;
-  return <Box pt={2}>{children}</Box>;
+function SummaryCard({ icon, label, value, hint }) {
+  return (
+    <Paper
+      variant="outlined"
+      sx={{
+        p: 2,
+        height: '100%',
+        borderRadius: 2,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.5,
+        background: 'linear-gradient(180deg, #FFFFFF 0%, #FBF9FC 100%)',
+      }}
+    >
+      <Box
+        sx={{
+          width: 40,
+          height: 40,
+          borderRadius: 1.5,
+          display: 'grid',
+          placeItems: 'center',
+          bgcolor: 'rgba(31, 122, 77, 0.12)',
+          color: 'secondary.dark',
+          flexShrink: 0,
+        }}
+      >
+        {icon}
+      </Box>
+      <Box minWidth={0} sx={{ flex: 1 }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          fontWeight={650}
+          sx={{ display: 'block', lineHeight: 1.3 }}
+        >
+          {label}
+        </Typography>
+        <Typography
+          variant="h5"
+          fontWeight={800}
+          color="primary.dark"
+          sx={{ lineHeight: 1.25, my: 0.25 }}
+        >
+          {value}
+        </Typography>
+        {hint ? (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.3 }}>
+            {hint}
+          </Typography>
+        ) : null}
+      </Box>
+    </Paper>
+  );
+}
+
+function FilterFieldLabel({ children, actions }) {
+  return (
+    <Stack
+      direction="row"
+      alignItems="center"
+      justifyContent="space-between"
+      spacing={1}
+      sx={{ mb: 0.75, minHeight: 28 }}
+    >
+      <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ letterSpacing: 0.2 }}>
+        {children}
+      </Typography>
+      {actions ? (
+        <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap>
+          {actions}
+        </Stack>
+      ) : null}
+    </Stack>
+  );
+}
+
+function QuickLink({ children, onClick }) {
+  return (
+    <Button
+      size="small"
+      variant="text"
+      onClick={onClick}
+      sx={{
+        minWidth: 0,
+        px: 0.75,
+        py: 0,
+        fontSize: '0.72rem',
+        fontWeight: 650,
+        lineHeight: 1.4,
+        textTransform: 'none',
+      }}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function sortRows(rows, orderBy, order) {
+  if (!orderBy) return rows;
+  const sorted = [...rows].sort((a, b) => {
+    const av = a[orderBy];
+    const bv = b[orderBy];
+    if (av == null && bv == null) return 0;
+    if (av == null) return 1;
+    if (bv == null) return -1;
+    if (typeof av === 'number' && typeof bv === 'number') return av - bv;
+    return String(av).localeCompare(String(bv), undefined, { sensitivity: 'base' });
+  });
+  return order === 'desc' ? sorted.reverse() : sorted;
 }
 
 export default function Reports() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  useAuth();
   useData();
+  const { enqueueSnackbar } = useSnackbar();
+  const [searchParams] = useSearchParams();
 
-  const [tab, setTab] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState([]);
   const [participants, setParticipants] = useState([]);
   const [recalls, setRecalls] = useState([]);
   const [entries, setEntries] = useState([]);
   const [foods, setFoods] = useState([]);
-  const [nutrients, setNutrients] = useState([]);
   const [foodGroups, setFoodGroups] = useState([]);
-  const [recipes, setRecipes] = useState([]);
-  const [baskets, setBaskets] = useState([]);
-  const [settings, setSettings] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [nutrients, setNutrients] = useState([]);
 
-  const [projectId, setProjectId] = useState(searchParams.get('projectId') || '');
-  const [participantId, setParticipantId] = useState(
-    searchParams.get('participantId') || ''
+  const [projectId, setProjectId] = useState(() => searchParams.get('projectId') || '');
+  const [participantIds, setParticipantIds] = useState(() => {
+    const pid = searchParams.get('participantId');
+    return pid ? [pid] : [];
+  });
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [meals, setMeals] = useState(() => {
+    const meal = searchParams.get('meal');
+    if (meal && meal !== 'all' && meal !== 'Full day' && MEAL_OPTIONS.includes(meal)) {
+      return [meal];
+    }
+    return [...MEAL_OPTIONS];
+  });
+  const [foodGroupIds, setFoodGroupIds] = useState([...DEFAULT_FOOD_GROUP_IDS]);
+  const [foodIds, setFoodIds] = useState([]);
+  const [nutrientCodes, setNutrientCodes] = useState([...DEFAULT_NUTRIENT_CODES]);
+
+  const filterParams = useMemo(
+    () =>
+      buildAnalysisQuery({
+        projectId,
+        participantId: participantIds.length === 1 ? participantIds[0] : 'all',
+        recallId: searchParams.get('recallId') || 'all',
+        meal: meals.length === 1 ? meals[0] : 'all',
+      }),
+    [projectId, participantIds, meals, searchParams]
   );
-  const [recallId, setRecallId] = useState('');
-  const [rdaProfile, setRdaProfile] = useState('adultFemale');
+
+  const [view, setView] = useState(0);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [orderBy, setOrderBy] = useState('');
+  const [order, setOrder] = useState('asc');
+  const [builderOpen, setBuilderOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [
-      projRes,
-      partRes,
-      recallRes,
-      entryRes,
-      foodRes,
-      nutRes,
-      groupRes,
-      recipeRes,
-      basketRes,
-      settingsRes,
-    ] = await Promise.all([
+    const [proj, part, rec, ent, food, groups, nuts] = await Promise.all([
       api.getProjects(),
       api.getParticipants(),
       api.getRecalls(),
       api.getFoodEntries(),
       api.getFoods(),
-      api.getNutrients(),
       api.getFoodGroups(),
-      api.getRecipes(),
-      api.getBaskets(),
-      api.getSettings(),
+      api.getNutrients(),
     ]);
-    setProjects(projRes.data || []);
-    setParticipants(partRes.data || []);
-    setRecalls(recallRes.data || []);
-    setEntries(entryRes.data || []);
-    setFoods(foodRes.data || []);
-    setNutrients(nutRes.data || []);
-    setFoodGroups(groupRes.data || []);
-    setRecipes(recipeRes.data || []);
-    setBaskets(basketRes.data || []);
-    setSettings(settingsRes.data || null);
-
-    if (!projectId && (projRes.data || []).length) {
-      const first = projRes.data.find((p) => p.status === 'active') || projRes.data[0];
+    const projectList = proj.data || [];
+    setProjects(projectList);
+    setParticipants(part.data || []);
+    setRecalls(rec.data || []);
+    setEntries(ent.data || []);
+    setFoods(food.data || []);
+    setFoodGroups(groups.data || []);
+    setNutrients(nuts.data || []);
+    if (!projectId && projectList.length) {
+      const first = projectList.find((p) => p.status === 'active') || projectList[0];
       setProjectId(first.id);
     }
     setLoading(false);
@@ -128,721 +263,781 @@ export default function Reports() {
     [participants, projectId]
   );
 
-  const projectRecalls = useMemo(
-    () =>
-      recalls.filter((r) => {
-        if (projectId && r.projectId !== projectId) return false;
-        if (participantId && r.participantId !== participantId) return false;
-        return true;
-      }),
-    [recalls, projectId, participantId]
-  );
+  const availableFoods = useMemo(() => {
+    const groupSet = foodGroupIds.length ? new Set(foodGroupIds) : null;
+    return foods.filter((f) => !groupSet || groupSet.has(f.foodGroupId));
+  }, [foods, foodGroupIds]);
 
-  useEffect(() => {
-    if (participantId && !projectParticipants.some((p) => p.participantId === participantId)) {
-      setParticipantId('');
-    }
-  }, [participantId, projectParticipants]);
-
-  useEffect(() => {
-    if (recallId && !projectRecalls.some((r) => r.recallId === recallId)) {
-      setRecallId(projectRecalls[0]?.recallId || '');
-    } else if (!recallId && projectRecalls.length) {
-      setRecallId(projectRecalls[0].recallId);
-    }
-  }, [projectRecalls, recallId]);
-
-  const updateProject = (value) => {
-    setProjectId(value);
-    setParticipantId('');
-    setRecallId('');
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set('projectId', value);
-    else next.delete('projectId');
-    next.delete('participantId');
-    setSearchParams(next);
-  };
-
-  const updateParticipant = (value) => {
-    setParticipantId(value);
-    setRecallId('');
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set('participantId', value);
-    else next.delete('participantId');
-    setSearchParams(next);
-  };
-
-  const foodById = useMemo(
-    () => Object.fromEntries(foods.map((f) => [f.foodId, f])),
-    [foods]
-  );
-
-  const nutrientMeta = useMemo(
-    () => Object.fromEntries(nutrients.map((n) => [n.code, n])),
-    [nutrients]
-  );
-
-  const projectTotals = useMemo(() => {
-    if (!projectId) return null;
-    return calculateProjectTotals(
+  const filters = useMemo(
+    () => ({
       projectId,
-      participants,
-      recalls,
-      entries,
-      foods,
-      nutrients
-    );
-  }, [projectId, participants, recalls, entries, foods, nutrients]);
-
-  const participantTotals = useMemo(() => {
-    if (!participantId) return null;
-    return calculateParticipantTotals(
-      participantId,
-      recalls,
-      entries,
-      foods,
-      nutrients
-    );
-  }, [participantId, recalls, entries, foods, nutrients]);
-
-  const selectedRecall = useMemo(
-    () => recalls.find((r) => r.recallId === recallId) || null,
-    [recalls, recallId]
+      participantIds,
+      dateFrom,
+      dateTo,
+      meals,
+      foodGroupIds,
+      foodIds,
+      nutrientCodes,
+    }),
+    [projectId, participantIds, dateFrom, dateTo, meals, foodGroupIds, foodIds, nutrientCodes]
   );
 
-  const recallSummary = useMemo(() => {
-    if (!selectedRecall) return null;
-    return calculateRecallSummary(selectedRecall, entries, foods, nutrients);
-  }, [selectedRecall, entries, foods, nutrients]);
+  const { lines, nutrientList } = useMemo(
+    () =>
+      buildReportLines({
+        projects,
+        participants,
+        recalls,
+        entries,
+        foods,
+        foodGroups,
+        nutrients,
+        filters,
+      }),
+    [projects, participants, recalls, entries, foods, foodGroups, nutrients, filters]
+  );
 
-  const foodWise = useMemo(() => {
-    const relevantRecallIds = new Set(projectRecalls.map((r) => r.recallId));
-    const map = {};
-    for (const e of entries) {
-      if (!relevantRecallIds.has(e.recallId)) continue;
-      const food = foodById[e.foodId];
-      if (!map[e.foodId]) {
-        map[e.foodId] = {
-          foodId: e.foodId,
-          name: food?.name || e.foodId,
-          grams: 0,
-          count: 0,
-        };
-      }
-      map[e.foodId].grams += Number(e.grams) || 0;
-      map[e.foodId].count += 1;
+  const summary = useMemo(() => summarizeLines(lines, nutrientList), [lines, nutrientList]);
+  const nutrientRows = useMemo(() => aggregateByNutrient(lines, nutrientList), [lines, nutrientList]);
+  const groupRows = useMemo(() => aggregateByFoodGroup(lines, nutrientList), [lines, nutrientList]);
+  const foodRows = useMemo(() => aggregateByFoodItem(lines, nutrientList), [lines, nutrientList]);
+
+  const participantDetail = useMemo(() => {
+    if (participantIds.length !== 1) return null;
+    const pid = participantIds[0];
+    const person = participants.find((p) => p.participantId === pid);
+    const personLines = lines.filter((l) => l.participantId === pid);
+    return {
+      person,
+      lines: personLines,
+      byMeal: MEAL_OPTIONS.map((meal) => ({
+        meal,
+        count: personLines.filter((l) => l.meal === meal).length,
+        grams: personLines
+          .filter((l) => l.meal === meal)
+          .reduce((s, l) => s + (Number(l.edibleGrams) || 0), 0),
+      })),
+      nutrients: aggregateByNutrient(personLines, nutrientList),
+    };
+  }, [participantIds, participants, lines, nutrientList]);
+
+  const activeRows = view === 0 ? nutrientRows : view === 1 ? groupRows : view === 2 ? foodRows : lines;
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return activeRows;
+    return activeRows.filter((row) => JSON.stringify(row).toLowerCase().includes(q));
+  }, [activeRows, search]);
+
+  const sortedRows = useMemo(
+    () => sortRows(filteredRows, orderBy, order),
+    [filteredRows, orderBy, order]
+  );
+
+  const pagedRows = useMemo(
+    () => sortedRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
+    [sortedRows, page, rowsPerPage]
+  );
+
+  useEffect(() => {
+    setPage(0);
+  }, [view, search, filters]);
+
+  const chartData = useMemo(() => {
+    if (view === 0) {
+      return nutrientRows
+        .filter((r) => r.total != null)
+        .slice(0, 10)
+        .map((r) => ({ name: r.name, value: r.total }));
     }
-    return Object.values(map).sort((a, b) => b.grams - a.grams);
-  }, [entries, projectRecalls, foodById]);
-
-  const mealWise = useMemo(() => {
-    if (!recallSummary) return [];
-    return Object.values(recallSummary.meals || {}).map((m) => ({
-      meal: m.meal,
-      entryCount: m.entryCount,
-      energy: m.totals?.ENERC ?? 0,
-      protein: m.totals?.PROTCNT ?? 0,
-      incomplete: m.incomplete,
-    }));
-  }, [recallSummary]);
-
-  const foodGroupData = useMemo(() => {
-    const relevantRecallIds = new Set(projectRecalls.map((r) => r.recallId));
-    const relevantEntries = entries.filter((e) => relevantRecallIds.has(e.recallId));
-    const grams = calculateFoodGroupGrams(relevantEntries, foods, foodGroups);
-    return Object.values(grams)
-      .filter((g) => g.grams > 0)
-      .map((g) => ({ name: g.name, grams: Math.round(g.grams) }))
-      .sort((a, b) => b.grams - a.grams);
-  }, [projectRecalls, entries, foods, foodGroups]);
-
-  const dietDiversity = useMemo(() => {
-    const relevantRecallIds = new Set(
-      (participantId
-        ? recalls.filter((r) => r.participantId === participantId)
-        : projectRecalls
-      ).map((r) => r.recallId)
-    );
-    const relevantEntries = entries.filter((e) => relevantRecallIds.has(e.recallId));
-    const grams = calculateFoodGroupGrams(relevantEntries, foods, foodGroups);
-    return calculateDietDiversityScore(grams, settings?.dietDiversity);
-  }, [
-    participantId,
-    recalls,
-    projectRecalls,
-    entries,
-    foods,
-    foodGroups,
-    settings,
-  ]);
-
-  const missingData = useMemo(() => {
-    const rows = [];
-    for (const food of foods) {
-      const missing = [];
-      for (const n of nutrients) {
-        const cell = food.nutrients?.[n.code];
-        if (!cell || cell.missing || cell.value === null || cell.value === undefined) {
-          missing.push(n.code);
-        }
-      }
-      if (missing.length) {
-        rows.push({
-          foodId: food.foodId,
-          name: food.name,
-          code: food.code,
-          missingCount: missing.length,
-          missing: missing.join(', '),
-        });
-      }
+    if (view === 1) {
+      return groupRows.slice(0, 8).map((r) => ({ name: r.foodGroupName, value: r.totalGrams || 0 }));
     }
-    return rows.sort((a, b) => b.missingCount - a.missingCount);
-  }, [foods, nutrients]);
+    return foodRows.slice(0, 8).map((r) => ({ name: r.foodName, value: r.totalGrams || 0 }));
+  }, [view, nutrientRows, groupRows, foodRows]);
 
-  const rdaProfileMeta =
-    settings?.dietaryRecommendations?.profiles?.[rdaProfile] || null;
-  const rda =
-    rdaProfileMeta?.values ||
-    settings?.dietaryRecommendations?.[rdaProfile] ||
-    {};
+  const toggleSort = (key) => {
+    if (orderBy === key) setOrder((o) => (o === 'asc' ? 'desc' : 'asc'));
+    else {
+      setOrderBy(key);
+      setOrder('asc');
+    }
+  };
 
-  const vsRdaRows = useMemo(() => {
-    // Prefer true average daily intake — never mislabel sum-of-participants as average
-    const averages =
-      participantTotals?.averages ||
-      projectTotals?.meanOfParticipantAverages ||
-      {};
-    return CHART_NUTRIENTS.map((code) => {
-      const observed = averages[code];
-      const recommended = rda[code];
-      const meta = nutrientMeta[code];
-      const pct =
-        recommended && observed != null && Number.isFinite(Number(observed))
-          ? Math.round((Number(observed) / Number(recommended)) * 1000) / 10
-          : null;
-      return {
-        code,
-        name: meta?.shortName || code,
-        observed,
-        recommended,
-        percent: pct,
-        incomplete:
-          participantTotals?.incompleteByCode?.[code] ||
-          projectTotals?.incompleteByCode?.[code],
-      };
+  const toggleList = (list, value, setter) => {
+    setter(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
+  };
+
+  const exportCurrentView = () => {
+    if (!lines.length) {
+      enqueueSnackbar('No records to export for current filters', { variant: 'warning' });
+      return;
+    }
+    const mode = view === 0 ? 'nutrient' : view === 1 ? 'food_group' : view === 2 ? 'food_item' : 'line';
+    const project = projects.find((p) => p.id === projectId);
+    const sheets = buildExportSheets({
+      mode,
+      lines,
+      nutrientList,
+      meta: {
+        exportedAt: new Date().toISOString(),
+        projectId,
+        projectName: project?.name,
+        participantLabels: projectParticipants
+          .filter((p) => !participantIds.length || participantIds.includes(p.participantId))
+          .map((p) => `${p.name} (${p.participantId})`),
+        meals,
+        foodGroupLabels: foodGroups.filter((g) => foodGroupIds.includes(g.id)).map((g) => g.name),
+      },
     });
-  }, [participantTotals, projectTotals, rda, nutrientMeta]);
-
-  const projectChartData = useMemo(() => {
-    if (!projectTotals) return [];
-    return CHART_NUTRIENTS.map((code) => ({
-      name: nutrientMeta[code]?.shortName || code,
-      total: projectTotals.totals?.[code] ?? 0,
-    }));
-  }, [projectTotals, nutrientMeta]);
-
-  const recipeRows = useMemo(
-    () =>
-      recipes
-        .filter((r) => !projectId || r.projectId === projectId || !r.projectId)
-        .map((r) => {
-          const calc = calculateRecipeNutrients(r, foods, nutrients);
-          return {
-            recipeId: r.recipeId,
-            name: r.name,
-            status: r.status,
-            energy: calc.totals.ENERC,
-            protein: calc.totals.PROTCNT,
-            incomplete: calc.incomplete,
-          };
-        }),
-    [recipes, projectId, foods, nutrients]
-  );
-
-  const basketRows = useMemo(
-    () =>
-      baskets
-        .filter((b) => !projectId || b.projectId === projectId)
-        .map((b) => {
-          const contribs = (b.items || []).map((item) =>
-            calculateFoodEntryNutrients(
-              { foodId: item.foodId, grams: item.grams },
-              foodById[item.foodId],
-              nutrients
-            )
-          );
-          const agg = aggregateNutrients(contribs);
-          return {
-            basketId: b.basketId,
-            name: b.name,
-            items: (b.items || []).length,
-            energy: agg.totals.ENERC,
-            incomplete: agg.incomplete,
-          };
-        }),
-    [baskets, projectId, foodById, nutrients]
-  );
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    exportToXLSXMultiSheet(sheets, `reports_${mode}_${stamp}.xlsx`);
+    enqueueSnackbar(`Exported ${lines.length} record(s) to Excel`, { variant: 'success' });
+  };
 
   if (loading) {
-    return <Alert severity="info">Loading report data…</Alert>;
+    return <Alert severity="info">Loading nutritional report workspace…</Alert>;
   }
 
   return (
-    <Box>
-      <Typography variant="h4" component="h1" mb={0.5}>
-        Reports
-      </Typography>
-      <Typography variant="body2" color="text.secondary" mb={2}>
-        Nutrient dashboards, food-group summaries, and RDA comparisons
-      </Typography>
-
-      <Stack
-        className="gi-toolbar"
-        direction={{ xs: 'column', sm: 'row' }}
-        spacing={2}
-        mb={2}
-      >
-        <FormControl
-          size="small"
-          sx={{ minWidth: { xs: 0, sm: 220 }, width: { xs: '100%', sm: 'auto' } }}
-        >
-          <InputLabel>Project</InputLabel>
-          <Select
-            label="Project"
-            value={projectId}
-            onChange={(e) => updateProject(e.target.value)}
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <PageHeader
+        title="Custom reports"
+        subtitle="Research Excel workspace: Participant → Meal → Food group → Food item → Nutrients. For calculated nutrient / food-group review, use Analysis first, then Exports."
+        backFallback="/analysis/nutrients"
+        actions={
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={1}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
-            {projects.map((p) => (
-              <MenuItem key={p.id} value={p.id}>
-                {p.name}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl
-          size="small"
-          sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', sm: 'auto' } }}
-        >
-          <InputLabel>Participant</InputLabel>
-          <Select
-            label="Participant"
-            value={participantId}
-            onChange={(e) => updateParticipant(e.target.value)}
-          >
-            <MenuItem value="">All in project</MenuItem>
-            {projectParticipants.map((p) => (
-              <MenuItem key={p.participantId} value={p.participantId}>
-                {p.name} ({p.participantId})
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl
-          size="small"
-          sx={{ minWidth: { xs: 0, sm: 180 }, width: { xs: '100%', sm: 'auto' } }}
-        >
-          <InputLabel>Recall</InputLabel>
-          <Select
-            label="Recall"
-            value={recallId}
-            onChange={(e) => setRecallId(e.target.value)}
-          >
-            {projectRecalls.map((r) => (
-              <MenuItem key={r.recallId} value={r.recallId}>
-                {r.recallId} · {r.date}
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl
-          size="small"
-          sx={{ minWidth: { xs: 0, sm: 160 }, width: { xs: '100%', sm: 'auto' } }}
-        >
-          <InputLabel>RDA profile</InputLabel>
-          <Select
-            label="RDA profile"
-            value={rdaProfile}
-            onChange={(e) => setRdaProfile(e.target.value)}
-          >
-            <MenuItem value="adultFemale">Adult female</MenuItem>
-            <MenuItem value="adultMale">Adult male</MenuItem>
-            <MenuItem value="child">Child</MenuItem>
-          </Select>
-        </FormControl>
-      </Stack>
-
-      <Tabs
-        value={tab}
-        onChange={(_, v) => setTab(v)}
-        variant="scrollable"
-        scrollButtons="auto"
-        sx={{ borderBottom: 1, borderColor: 'divider' }}
-      >
-        <Tab label="Project dashboard" />
-        <Tab label="Participant" />
-        <Tab label="Food-wise" />
-        <Tab label="Meal-wise" />
-        <Tab label="Recall day" />
-        <Tab label="Food groups" />
-        <Tab label="Diet diversity" />
-        <Tab label="Recipes" />
-        <Tab label="Baskets" />
-        <Tab label="Missing data" />
-        <Tab label="vs RDA" />
-      </Tabs>
-
-      <TabPanel value={tab} index={0}>
-        {!projectTotals ? (
-          <Alert severity="info">Select a project.</Alert>
-        ) : (
-          <Stack spacing={2}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} flexWrap="wrap" useFlexGap>
-              <Alert severity="info" sx={{ flex: 1, minWidth: { xs: 0, sm: 180 } }}>
-                Participants: {projectTotals.participantCount}
-              </Alert>
-              <Alert severity="info" sx={{ flex: 1, minWidth: { xs: 0, sm: 180 } }}>
-                Incomplete nutrients: {projectTotals.missingNutrientCodes.length}
-              </Alert>
-            </Stack>
-            <Box sx={{ height: 300, width: '100%', minWidth: 0 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={projectChartData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="total" name="Project total" fill="#0D3B66" />
-                </BarChart>
-              </ResponsiveContainer>
-            </Box>
+            <Button variant="outlined" startIcon={<DownloadIcon />} onClick={exportCurrentView}>
+              Export current view
+            </Button>
+            <Button variant="contained" startIcon={<TuneIcon />} onClick={() => setBuilderOpen(true)}>
+              Custom report builder
+            </Button>
           </Stack>
-        )}
-      </TabPanel>
+        }
+      />
 
-      <TabPanel value={tab} index={1}>
-        {!participantId || !participantTotals ? (
-          <Alert severity="info">Select a participant to view nutrient averages.</Alert>
-        ) : (
-          <>
-            <Typography variant="body2" mb={1}>
-              Recall days: {participantTotals.recallCount}
-            </Typography>
-            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-              <Table size="small" sx={{ minWidth: 480 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Nutrient</TableCell>
-                    <TableCell align="right">Average / day</TableCell>
-                    <TableCell align="right">Total</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {CHART_NUTRIENTS.map((code) => (
-                    <TableRow key={code}>
-                      <TableCell>{nutrientMeta[code]?.name || code}</TableCell>
-                      <TableCell align="right">
-                        {formatNutrientValue(participantTotals.averages[code], {
-                          unitShort: nutrientMeta[code]?.unitShort,
-                          missing: !!participantTotals.incompleteByCode?.[code],
-                        })}
-                      </TableCell>
-                      <TableCell align="right">
-                        {formatNutrientValue(participantTotals.totals[code], {
-                          missing: !!participantTotals.incompleteByCode?.[code],
-                        })}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </>
-        )}
-      </TabPanel>
+      <AnalysisTabs filterParams={filterParams} />
 
-      <TabPanel value={tab} index={2}>
-        {foodWise.length === 0 ? (
-          <Alert severity="info">No food entries for the current filters.</Alert>
-        ) : (
-          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 480 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Food</TableCell>
-                  <TableCell align="right">Times</TableCell>
-                  <TableCell align="right">Total g</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {foodWise.map((row) => (
-                  <TableRow key={row.foodId}>
-                    <TableCell>{row.name}</TableCell>
-                    <TableCell align="right">{row.count}</TableCell>
-                    <TableCell align="right">{row.grams.toFixed(0)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </TabPanel>
+      <Alert severity="info" sx={{ mb: 2.5 }}>
+        Build a custom multi-sheet Excel workbook for research. Cascading filters follow Participant →
+        Meal → Food group → Food item → Nutrients. Adequacy vs recommendations is available from Class B
+        Exports when recommendation profiles exist.
+      </Alert>
 
-      <TabPanel value={tab} index={3}>
-        {!recallSummary ? (
-          <Alert severity="info">Select a recall day.</Alert>
-        ) : (
-          <Box height={300}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={mealWise}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="meal" />
-                <YAxis />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="energy" name="Energy (kcal)" fill="#0D3B66" />
-                <Bar dataKey="protein" name="Protein (g)" fill="#1B9AAA" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Box>
-        )}
-      </TabPanel>
-
-      <TabPanel value={tab} index={4}>
-        {!recallSummary ? (
-          <Alert severity="info">Select a recall.</Alert>
-        ) : (
-          <>
-            <Typography variant="subtitle1" mb={1}>
-              {recallSummary.recallId} · {recallSummary.date} · {recallSummary.entryCount}{' '}
-              entries
-            </Typography>
-            {recallSummary.incomplete && (
-              <Alert severity="warning" sx={{ mb: 1 }}>
-                Incomplete nutrients: {recallSummary.missingNutrientCodes.join(', ')}
-              </Alert>
-            )}
-            <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-              <Table size="small" sx={{ minWidth: 480 }}>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Nutrient</TableCell>
-                    <TableCell align="right">Day total</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {CHART_NUTRIENTS.map((code) => (
-                    <TableRow key={code}>
-                      <TableCell>{nutrientMeta[code]?.name || code}</TableCell>
-                      <TableCell align="right">
-                        {formatNutrientValue(recallSummary.totals[code], {
-                          unitShort: nutrientMeta[code]?.unitShort,
-                          missing: !!recallSummary.incompleteByCode?.[code],
-                        })}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </>
-        )}
-      </TabPanel>
-
-      <TabPanel value={tab} index={5}>
-        {foodGroupData.length === 0 ? (
-          <Alert severity="info">No food-group grams for filters.</Alert>
-        ) : (
-          <Box height={320}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={foodGroupData} layout="vertical" margin={{ left: 100 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis type="category" dataKey="name" width={100} />
-                <Tooltip />
-                <Bar dataKey="grams" name="Grams" fill="#1B9AAA" />
-              </BarChart>
-            </ResponsiveContainer>
-          </Box>
-        )}
-      </TabPanel>
-
-      <TabPanel value={tab} index={6}>
-        <Alert severity="info" sx={{ mb: 2 }}>
-          {dietDiversity.disclaimer}
-        </Alert>
-        <Typography variant="h6" mb={1}>
-          Score: {dietDiversity.score} / {dietDiversity.maxScore} ({dietDiversity.percent}%)
+      {/* Filters */}
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5 }}>
+        <Typography variant="subtitle1" fontWeight={700} color="primary.dark" sx={{ mb: 2 }}>
+          Report filters
         </Typography>
-        <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-          <Table size="small" sx={{ minWidth: 480 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Food group</TableCell>
-                <TableCell align="right">Grams</TableCell>
-                <TableCell align="right">Min</TableCell>
-                <TableCell>Met</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {dietDiversity.details.map((d) => (
-                <TableRow key={d.foodGroupId}>
-                  <TableCell>{d.name}</TableCell>
-                  <TableCell align="right">{d.grams.toFixed(0)}</TableCell>
-                  <TableCell align="right">{d.minGrams}</TableCell>
-                  <TableCell>{d.met ? 'Yes' : 'No'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </TabPanel>
 
-      <TabPanel value={tab} index={7}>
-        {recipeRows.length === 0 ? (
-          <Alert severity="info">No recipes for this filter.</Alert>
-        ) : (
-          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 520 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Recipe</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell align="right">Energy</TableCell>
-                  <TableCell align="right">Protein</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {recipeRows.map((r) => (
-                  <TableRow key={r.recipeId}>
-                    <TableCell>{r.name}</TableCell>
-                    <TableCell>{r.status}</TableCell>
-                    <TableCell align="right">
-                      {formatNutrientValue(r.energy, { missing: r.incomplete })}
-                    </TableCell>
-                    <TableCell align="right">
-                      {formatNutrientValue(r.protein, { missing: r.incomplete })}
-                    </TableCell>
-                  </TableRow>
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: '1fr 1fr',
+              lg: '1.4fr 1.2fr 0.9fr 0.9fr',
+            },
+            alignItems: 'start',
+            mb: 2.5,
+          }}
+        >
+          <Box>
+            <FilterFieldLabel>Project</FilterFieldLabel>
+            <FormControl size="small" fullWidth>
+              <Select
+                displayEmpty
+                value={projectId}
+                onChange={(e) => {
+                  setProjectId(e.target.value);
+                  setParticipantIds([]);
+                }}
+                input={<OutlinedInput />}
+              >
+                {!projectId && (
+                  <MenuItem value="">
+                    <em>Select project</em>
+                  </MenuItem>
+                )}
+                {projects.map((p) => (
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.name}
+                  </MenuItem>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </TabPanel>
+              </Select>
+            </FormControl>
+          </Box>
 
-      <TabPanel value={tab} index={8}>
-        {basketRows.length === 0 ? (
-          <Alert severity="info">No baskets for this project.</Alert>
-        ) : (
-          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 480 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Basket</TableCell>
-                  <TableCell align="right">Items</TableCell>
-                  <TableCell align="right">Energy</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {basketRows.map((b) => (
-                  <TableRow key={b.basketId}>
-                    <TableCell>{b.name}</TableCell>
-                    <TableCell align="right">{b.items}</TableCell>
-                    <TableCell align="right">
-                      {formatNutrientValue(b.energy, { missing: b.incomplete })}
-                    </TableCell>
-                  </TableRow>
+          <Box>
+            <FilterFieldLabel>Participants</FilterFieldLabel>
+            <FormControl size="small" fullWidth>
+              <Select
+                multiple
+                displayEmpty
+                value={participantIds}
+                onChange={(e) => setParticipantIds(e.target.value)}
+                input={<OutlinedInput />}
+                renderValue={(selected) =>
+                  selected.length ? `${selected.length} selected` : 'All in project'
+                }
+              >
+                {projectParticipants.map((p) => (
+                  <MenuItem key={p.participantId} value={p.participantId}>
+                    <Checkbox size="small" checked={participantIds.includes(p.participantId)} />
+                    {p.name} ({p.participantId})
+                  </MenuItem>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </TabPanel>
+              </Select>
+            </FormControl>
+          </Box>
 
-      <TabPanel value={tab} index={9}>
-        {missingData.length === 0 ? (
-          <Alert severity="success">No missing nutrient values flagged in foods.</Alert>
-        ) : (
-          <TableContainer className="table-scroll" sx={{ overflowX: 'auto' }}>
-            <Table size="small" sx={{ minWidth: 640 }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell>Food</TableCell>
-                  <TableCell>Code</TableCell>
-                  <TableCell align="right">Missing #</TableCell>
-                  <TableCell>Codes</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {missingData.map((row) => (
-                  <TableRow key={row.foodId}>
-                    <TableCell>{row.name}</TableCell>
-                    <TableCell>{row.code}</TableCell>
-                    <TableCell align="right">{row.missingCount}</TableCell>
-                    <TableCell>{row.missing}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </TabPanel>
+          <Box>
+            <FilterFieldLabel>From date</FilterFieldLabel>
+            <TextField
+              size="small"
+              type="date"
+              fullWidth
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+          </Box>
 
-      <TabPanel value={tab} index={10}>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2, overflowWrap: 'anywhere' }}>
-          Source: {rdaProfileMeta?.source || settings?.dietaryRecommendations?.source || '—'}{' '}
-          v{rdaProfileMeta?.version || settings?.dietaryRecommendations?.version || '—'} ·
-          Category: {rdaProfileMeta?.category || rdaProfile} · Age group:{' '}
-          {rdaProfileMeta?.ageGroup || '—'} · Sex: {rdaProfileMeta?.sex || '—'} · Life stage:{' '}
-          {rdaProfileMeta?.lifeStage || '—'}. Observed values use average daily intake (participant)
-          or mean of participant averages (project).
-        </Typography>
-        <Box sx={{ height: { xs: 260, sm: 300 }, mb: 2, width: '100%', minWidth: 0 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={vsRdaRows.map((r) => ({
-                name: r.name,
-                percent: r.percent ?? 0,
-              }))}
-            >
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={60} />
-              <YAxis unit="%" width={40} tick={{ fontSize: 11 }} />
-              <Tooltip />
-              <Bar dataKey="percent" name="% of RDA" fill="#0D3B66" />
-            </BarChart>
-          </ResponsiveContainer>
+          <Box>
+            <FilterFieldLabel>To date</FilterFieldLabel>
+            <TextField
+              size="small"
+              type="date"
+              fullWidth
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+          </Box>
         </Box>
-        <TableContainer className="table-scroll" sx={{ overflowX: 'auto', maxWidth: '100%' }}>
-          <Table size="small" sx={{ minWidth: 560 }}>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nutrient</TableCell>
-                <TableCell align="right">Observed</TableCell>
-                <TableCell align="right">RDA</TableCell>
-                <TableCell align="right">%</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {vsRdaRows.map((row) => (
-                <TableRow key={row.code}>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell align="right">
-                    {formatNutrientValue(row.observed, { missing: row.incomplete })}
-                  </TableCell>
-                  <TableCell align="right">
-                    {formatNutrientValue(row.recommended)}
-                  </TableCell>
-                  <TableCell align="right">
-                    {row.percent == null ? '—' : `${row.percent}%`}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </TabPanel>
+
+        <Box
+          sx={{
+            mb: 2.5,
+            pb: 2.5,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <FilterFieldLabel
+            actions={
+              <>
+                <QuickLink onClick={() => setMeals([...MEAL_OPTIONS])}>All</QuickLink>
+                <QuickLink onClick={() => setMeals([])}>Clear</QuickLink>
+              </>
+            }
+          >
+            Meal type
+          </FilterFieldLabel>
+          <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+            {MEAL_OPTIONS.map((m) => (
+              <FormControlLabel
+                key={m}
+                sx={{ mr: 1.5, ml: 0 }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={meals.includes(m)}
+                    onChange={() => toggleList(meals, m, setMeals)}
+                  />
+                }
+                label={<Typography variant="body2">{m === 'Snack' ? 'Snacks' : m}</Typography>}
+              />
+            ))}
+          </Stack>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gap: 2,
+            gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' },
+            alignItems: 'start',
+            mb: 2,
+          }}
+        >
+          <Box>
+            <FilterFieldLabel
+              actions={
+                <>
+                  <QuickLink onClick={() => setFoodGroupIds(foodGroups.map((g) => g.id))}>
+                    All
+                  </QuickLink>
+                  <QuickLink onClick={() => setFoodGroupIds([...DEFAULT_FOOD_GROUP_IDS])}>
+                    Common 8
+                  </QuickLink>
+                  <QuickLink
+                    onClick={() => {
+                      setFoodGroupIds([]);
+                      setFoodIds([]);
+                    }}
+                  >
+                    Clear
+                  </QuickLink>
+                </>
+              }
+            >
+              Food groups
+            </FilterFieldLabel>
+            <FormControl size="small" fullWidth>
+              <Select
+                multiple
+                displayEmpty
+                value={foodGroupIds}
+                onChange={(e) => {
+                  setFoodGroupIds(e.target.value);
+                  setFoodIds([]);
+                }}
+                input={<OutlinedInput />}
+                renderValue={(selected) =>
+                  selected.length ? `${selected.length} group(s)` : 'None selected'
+                }
+              >
+                {foodGroups.map((g) => (
+                  <MenuItem key={g.id} value={g.id}>
+                    <Checkbox size="small" checked={foodGroupIds.includes(g.id)} />
+                    {g.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          <Box>
+            <FilterFieldLabel>Food items</FilterFieldLabel>
+            <FormControl size="small" fullWidth>
+              <Select
+                multiple
+                displayEmpty
+                value={foodIds}
+                onChange={(e) => setFoodIds(e.target.value)}
+                input={<OutlinedInput />}
+                renderValue={(selected) =>
+                  selected.length ? `${selected.length} food(s)` : 'All in groups'
+                }
+              >
+                {availableFoods.map((f) => (
+                  <MenuItem key={f.foodId} value={f.foodId}>
+                    <Checkbox size="small" checked={foodIds.includes(f.foodId)} />
+                    {f.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+
+          <Box>
+            <FilterFieldLabel
+              actions={
+                <>
+                  <QuickLink onClick={() => setNutrientCodes(nutrients.map((n) => n.code))}>
+                    All ({nutrients.length})
+                  </QuickLink>
+                  <QuickLink onClick={() => setNutrientCodes([...DEFAULT_NUTRIENT_CODES])}>
+                    Core set
+                  </QuickLink>
+                </>
+              }
+            >
+              Nutrients
+            </FilterFieldLabel>
+            <FormControl size="small" fullWidth>
+              <Select
+                multiple
+                displayEmpty
+                value={nutrientCodes}
+                onChange={(e) => setNutrientCodes(e.target.value)}
+                input={<OutlinedInput />}
+                renderValue={(selected) =>
+                  selected.length ? `${selected.length} nutrient(s)` : 'None selected'
+                }
+              >
+                {nutrients.map((n) => (
+                  <MenuItem key={n.code} value={n.code}>
+                    <Checkbox size="small" checked={nutrientCodes.includes(n.code)} />
+                    {n.shortName || n.name} ({n.code})
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+        </Box>
+
+        <Stack
+          direction="row"
+          spacing={1}
+          flexWrap="wrap"
+          useFlexGap
+          sx={{
+            pt: 2,
+            borderTop: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <Chip size="small" color="primary" label={`${summary.lineCount} intake lines`} />
+          <Chip size="small" label={`${summary.participantCount} participant(s)`} />
+          <Chip size="small" label={`${summary.groupCount} food group(s)`} />
+          <Chip size="small" label={`${summary.foodCount} food item(s)`} />
+          <Chip size="small" label={`${nutrientList.length} nutrient(s)`} variant="outlined" />
+        </Stack>
+      </Paper>
+
+      {/* Summary cards */}
+      <Box
+        sx={{
+          display: 'grid',
+          gap: 1.5,
+          mb: 2,
+          gridTemplateColumns: {
+            xs: '1fr 1fr',
+            md: 'repeat(4, minmax(0, 1fr))',
+          },
+        }}
+      >
+        <SummaryCard
+          icon={<PersonOutlineOutlinedIcon fontSize="small" />}
+          label="Subjects in scope"
+          value={summary.participantCount}
+          hint={participantIds.length ? 'Filtered selection' : 'All in project'}
+        />
+        <SummaryCard
+          icon={<RestaurantOutlinedIcon fontSize="small" />}
+          label="Food entries"
+          value={summary.lineCount}
+          hint={`${summary.mealCount} meal type(s)`}
+        />
+        <SummaryCard
+          icon={<ScienceOutlinedIcon fontSize="small" />}
+          label="Energy (kcal)"
+          value={summary.energy == null ? '—' : formatNumber(summary.energy, 0)}
+          hint="Sum of filtered lines"
+        />
+        <SummaryCard
+          icon={<CategoryOutlinedIcon fontSize="small" />}
+          label="Protein (g)"
+          value={summary.protein == null ? '—' : formatNumber(summary.protein, 1)}
+          hint="Sum of filtered lines"
+        />
+      </Box>
+
+      {/* Chart + views */}
+      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5 }}>
+        <Tabs
+          value={view}
+          onChange={(_, v) => {
+            setView(v);
+            setOrderBy('');
+            setSearch('');
+            setPage(0);
+          }}
+          variant="scrollable"
+          allowScrollButtonsMobile
+          sx={{
+            mb: 2.5,
+            minHeight: 48,
+            borderBottom: 1,
+            borderColor: 'divider',
+            '& .MuiTab-root': {
+              minHeight: 48,
+              textTransform: 'none',
+              fontWeight: 650,
+              alignItems: 'center',
+            },
+          }}
+        >
+          <Tab label="Nutrient-wise" icon={<ScienceOutlinedIcon fontSize="small" />} iconPosition="start" />
+          <Tab label="Food group-wise" icon={<CategoryOutlinedIcon fontSize="small" />} iconPosition="start" />
+          <Tab label="Food item-wise" icon={<RestaurantOutlinedIcon fontSize="small" />} iconPosition="start" />
+          <Tab label="Participant detail" icon={<PersonOutlineOutlinedIcon fontSize="small" />} iconPosition="start" />
+        </Tabs>
+
+        {view < 3 && chartData.length > 0 && (
+          <Box sx={{ height: { xs: 220, sm: 260 }, mb: 2, width: '100%', minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData} margin={{ left: 8, right: 8, top: 8, bottom: 48 }}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-25} textAnchor="end" height={60} />
+                <YAxis width={48} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="value" fill="#422467" name={view === 0 ? 'Total' : 'Grams'} radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </Box>
+        )}
+
+        {view === 3 ? (
+          !participantDetail ? (
+            <Alert severity="info">
+              Select exactly one participant in the filters to inspect meal-wise intake, food groups,
+              foods and nutrient totals.
+            </Alert>
+          ) : (
+            <Stack spacing={2}>
+              <Typography variant="subtitle1" fontWeight={700}>
+                {participantDetail.person?.name} ({participantDetail.person?.participantId}) ·{' '}
+                {participantDetail.lines.length} food entries
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {participantDetail.byMeal.map((m) => (
+                  <Chip
+                    key={m.meal}
+                    label={`${m.meal === 'Snack' ? 'Snacks' : m.meal}: ${m.count} · ${formatNumber(m.grams, 0)} g`}
+                    variant="outlined"
+                  />
+                ))}
+              </Stack>
+              <TableContainer className="table-scroll">
+                <Table size="small" sx={{ minWidth: 720 }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Date</TableCell>
+                      <TableCell>Meal</TableCell>
+                      <TableCell>Food group</TableCell>
+                      <TableCell>Food item</TableCell>
+                      <TableCell align="right">Grams</TableCell>
+                      {nutrientList.slice(0, 5).map((n) => (
+                        <TableCell key={n.code} align="right">
+                          {n.shortName}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {participantDetail.lines.map((row) => (
+                      <TableRow key={row.entryId}>
+                        <TableCell>{row.recallDate}</TableCell>
+                        <TableCell>{row.meal}</TableCell>
+                        <TableCell>{row.foodGroupName}</TableCell>
+                        <TableCell>{row.foodName}</TableCell>
+                        <TableCell align="right">{formatNumber(row.edibleGrams, 1)}</TableCell>
+                        {nutrientList.slice(0, 5).map((n) => (
+                          <TableCell key={n.code} align="right">
+                            {formatNutrientValue(row.nutrients?.[n.code], {
+                              unitShort: n.unitShort,
+                              decimals: n.code === 'ENERC' ? 0 : 1,
+                            })}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={() => {
+                  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+                  exportToXLSX(
+                    participantDetail.lines.map((r) => ({
+                      date: r.recallDate,
+                      meal: r.meal,
+                      foodGroup: r.foodGroupName,
+                      food: r.foodName,
+                      grams: r.edibleGrams,
+                      ...Object.fromEntries(
+                        nutrientList.map((n) => [n.code, r.nutrients?.[n.code] ?? null])
+                      ),
+                    })),
+                    `participant_${participantDetail.person?.participantId}_${stamp}.xlsx`,
+                    'participant'
+                  );
+                  enqueueSnackbar('Participant detail exported', { variant: 'success' });
+                }}
+              >
+                Export participant Excel
+              </Button>
+            </Stack>
+          )
+        ) : !lines.length ? (
+          <Alert severity="warning">
+            No intake records match the current filters. Adjust project, participants, meals or food
+            groups.
+          </Alert>
+        ) : (
+          <>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1.5}
+              justifyContent="space-between"
+              alignItems={{ xs: 'stretch', sm: 'center' }}
+              sx={{ mb: 1.5 }}
+            >
+              <TextField
+                size="small"
+                placeholder="Search table…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                sx={{ maxWidth: { sm: 320 }, width: '100%' }}
+              />
+              <Typography variant="body2" color="text.secondary">
+                Showing {sortedRows.length} row(s)
+              </Typography>
+            </Stack>
+
+            <TableContainer className="table-scroll">
+              <Table size="small" sx={{ minWidth: view === 0 ? 640 : 880 }}>
+                <TableHead>
+                  <TableRow>
+                    {view === 0 && (
+                      <>
+                        <TableCell sortDirection={orderBy === 'name' ? order : false}>
+                          <TableSortLabel
+                            active={orderBy === 'name'}
+                            direction={orderBy === 'name' ? order : 'asc'}
+                            onClick={() => toggleSort('name')}
+                          >
+                            Nutrient
+                          </TableSortLabel>
+                        </TableCell>
+                        <TableCell>Code</TableCell>
+                        <TableCell>Unit</TableCell>
+                        <TableCell align="right">
+                          <TableSortLabel
+                            active={orderBy === 'total'}
+                            direction={orderBy === 'total' ? order : 'asc'}
+                            onClick={() => toggleSort('total')}
+                          >
+                            Total
+                          </TableSortLabel>
+                        </TableCell>
+                        <TableCell align="right">Lines</TableCell>
+                      </>
+                    )}
+                    {view === 1 && (
+                      <>
+                        <TableCell>Food group</TableCell>
+                        <TableCell align="right">Entries</TableCell>
+                        <TableCell align="right">Foods</TableCell>
+                        <TableCell align="right">Grams</TableCell>
+                        {nutrientList.slice(0, 6).map((n) => (
+                          <TableCell key={n.code} align="right">
+                            {n.shortName}
+                          </TableCell>
+                        ))}
+                      </>
+                    )}
+                    {view === 2 && (
+                      <>
+                        <TableCell>Food item</TableCell>
+                        <TableCell>Food group</TableCell>
+                        <TableCell>Meals</TableCell>
+                        <TableCell align="right">Grams</TableCell>
+                        {nutrientList.slice(0, 5).map((n) => (
+                          <TableCell key={n.code} align="right">
+                            {n.shortName}
+                          </TableCell>
+                        ))}
+                      </>
+                    )}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {pagedRows.map((row) => (
+                    <TableRow key={row.code || row.foodGroupId || row.foodId || row.entryId} hover>
+                      {view === 0 && (
+                        <>
+                          <TableCell>{row.name}</TableCell>
+                          <TableCell>{row.code}</TableCell>
+                          <TableCell>{row.unit}</TableCell>
+                          <TableCell align="right">
+                            {formatNutrientValue(row.total, {
+                              unitShort: row.unit,
+                              decimals: row.code === 'ENERC' ? 0 : 1,
+                            })}
+                          </TableCell>
+                          <TableCell align="right">{row.contributingLines}</TableCell>
+                        </>
+                      )}
+                      {view === 1 && (
+                        <>
+                          <TableCell>{row.foodGroupName}</TableCell>
+                          <TableCell align="right">{row.entryCount}</TableCell>
+                          <TableCell align="right">{row.uniqueFoods}</TableCell>
+                          <TableCell align="right">{formatNumber(row.totalGrams, 1)}</TableCell>
+                          {nutrientList.slice(0, 6).map((n) => (
+                            <TableCell key={n.code} align="right">
+                              {formatNutrientValue(row.nutrients?.[n.code], {
+                                unitShort: n.unitShort,
+                                decimals: n.code === 'ENERC' ? 0 : 1,
+                              })}
+                            </TableCell>
+                          ))}
+                        </>
+                      )}
+                      {view === 2 && (
+                        <>
+                          <TableCell>{row.foodName}</TableCell>
+                          <TableCell>{row.foodGroupName}</TableCell>
+                          <TableCell>{row.meals}</TableCell>
+                          <TableCell align="right">{formatNumber(row.totalGrams, 1)}</TableCell>
+                          {nutrientList.slice(0, 5).map((n) => (
+                            <TableCell key={n.code} align="right">
+                              {formatNutrientValue(row.nutrients?.[n.code], {
+                                unitShort: n.unitShort,
+                                decimals: n.code === 'ENERC' ? 0 : 1,
+                              })}
+                            </TableCell>
+                          ))}
+                        </>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+            <TablePagination
+              component="div"
+              count={sortedRows.length}
+              page={page}
+              onPageChange={(_, p) => setPage(p)}
+              rowsPerPage={rowsPerPage}
+              onRowsPerPageChange={(e) => {
+                setRowsPerPage(parseInt(e.target.value, 10));
+                setPage(0);
+              }}
+              rowsPerPageOptions={PAGE_SIZE_OPTIONS}
+            />
+          </>
+        )}
+      </Paper>
+
+      <CustomReportDialog
+        open={builderOpen}
+        onClose={() => setBuilderOpen(false)}
+        projects={projects}
+        participants={participants}
+        recalls={recalls}
+        entries={entries}
+        foods={foods}
+        foodGroups={foodGroups}
+        nutrients={nutrients}
+        initialFilters={filters}
+        onExported={(count) =>
+          enqueueSnackbar(`Custom Excel report generated (${count} record(s))`, {
+            variant: 'success',
+          })
+        }
+      />
     </Box>
   );
 }

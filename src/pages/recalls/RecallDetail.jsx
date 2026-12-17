@@ -125,6 +125,7 @@ export default function RecallDetail() {
       <PageHeader
         title={`Recall ${recall.recallId}`}
         subtitle={`${participant?.name || recall.participantId} · ${formatDate(recall.date)} · Seq ${recall.sequence}`}
+        backFallback="/recalls"
         breadcrumbs={[
           { label: 'Recalls', to: '/recalls' },
           { label: recall.recallId },

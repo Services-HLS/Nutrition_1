@@ -38,6 +38,7 @@ const emptyForm = {
   foodId: '',
   name: '',
   unitType: 'piece',
+  sizeVariation: 'standard',
   edibleGrams: '',
   multiplier: 1,
   grossWeight: '',
@@ -45,6 +46,13 @@ const emptyForm = {
   conversionSource: 'Household conversion',
   notes: '',
 };
+
+const SIZE_VARIATIONS = [
+  { id: 'small', label: 'Small' },
+  { id: 'medium', label: 'Medium' },
+  { id: 'large', label: 'Large' },
+  { id: 'standard', label: 'Standard' },
+];
 
 export default function HouseholdMeasures() {
   const { role } = useAuth();
@@ -106,6 +114,7 @@ export default function HouseholdMeasures() {
       foodId: m.foodId,
       name: m.name || '',
       unitType: m.unitType || 'piece',
+      sizeVariation: m.sizeVariation || 'standard',
       edibleGrams: String(m.edibleGrams ?? ''),
       multiplier: m.multiplier ?? 1,
       grossWeight: String(m.grossWeight ?? m.edibleGrams ?? ''),
@@ -129,6 +138,7 @@ export default function HouseholdMeasures() {
       foodId: form.foodId,
       name: form.name.trim(),
       unitType: form.unitType.trim() || 'piece',
+      sizeVariation: form.sizeVariation || 'standard',
       edibleGrams: Number(form.edibleGrams),
       multiplier: Number(form.multiplier) || 1,
       grossWeight: form.grossWeight === '' ? Number(form.edibleGrams) : Number(form.grossWeight),
@@ -173,7 +183,17 @@ export default function HouseholdMeasures() {
 
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
-      <DietCalPanel title="Size / Household Measures" sx={{ mb: 2 }} bodySx={{ pb: 1 }}>
+      <DietCalPanel
+        title="Size / Household Measures"
+        sx={{ mb: 2 }}
+        bodySx={{ pb: 1 }}
+        showBack
+        backFallback="/dashboard"
+      >
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Four size variations (small / medium / large / standard) with edible portion in grams for
+          pieces, teaspoons, tablespoons, cups and standardized packets.
+        </Typography>
         <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
           {canManage && (
             <ActionTile
@@ -239,6 +259,7 @@ export default function HouseholdMeasures() {
               <TableCell>Food</TableCell>
               <TableCell>Measure</TableCell>
               <TableCell>Unit type</TableCell>
+              <TableCell>Size</TableCell>
               <TableCell align="right">Gross g</TableCell>
               <TableCell align="right">Edible %</TableCell>
               <TableCell align="right">Net edible g</TableCell>
@@ -249,7 +270,7 @@ export default function HouseholdMeasures() {
           <TableBody>
             {pageRows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={canManage ? 8 : 7}>
+                <TableCell colSpan={canManage ? 9 : 8}>
                   <Typography color="text.secondary" align="center" py={3}>
                     No measures found.
                   </Typography>
@@ -268,6 +289,11 @@ export default function HouseholdMeasures() {
                   ) : null}
                 </TableCell>
                 <TableCell>{m.unitType}</TableCell>
+                <TableCell>
+                  {SIZE_VARIATIONS.find((s) => s.id === m.sizeVariation)?.label ||
+                    m.sizeVariation ||
+                    'Standard'}
+                </TableCell>
                 <TableCell align="right">{formatNumber(m.grossWeight ?? m.edibleGrams, 1)}</TableCell>
                 <TableCell align="right">{formatNumber(m.ediblePortionPercent ?? 100, 0)}</TableCell>
                 <TableCell align="right">{formatNumber(m.edibleGrams, 1)}</TableCell>
@@ -335,12 +361,30 @@ export default function HouseholdMeasures() {
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               placeholder="cup, piece (medium), teaspoon…"
             />
-            <TextField
-              label="Unit type"
-              fullWidth
-              value={form.unitType}
-              onChange={(e) => setForm((f) => ({ ...f, unitType: e.target.value }))}
-            />
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Unit type"
+                fullWidth
+                value={form.unitType}
+                onChange={(e) => setForm((f) => ({ ...f, unitType: e.target.value }))}
+                placeholder="piece, tsp, tbsp, cup…"
+              />
+              <FormControl fullWidth required>
+                <InputLabel id="meas-size">Size variation</InputLabel>
+                <Select
+                  labelId="meas-size"
+                  label="Size variation"
+                  value={form.sizeVariation || 'standard'}
+                  onChange={(e) => setForm((f) => ({ ...f, sizeVariation: e.target.value }))}
+                >
+                  {SIZE_VARIATIONS.map((s) => (
+                    <MenuItem key={s.id} value={s.id}>
+                      {s.label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Stack>
             <TextField
               label="Gross weight (g)"
               type="number"

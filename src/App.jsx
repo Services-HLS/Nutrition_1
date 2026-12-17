@@ -13,7 +13,6 @@ import RecallDetail from './pages/recalls/RecallDetail.jsx';
 import FoodEntry from './pages/recalls/FoodEntry.jsx';
 import NutrientAnalysis from './pages/analysis/NutrientAnalysis.jsx';
 import FoodGroupAnalysis from './pages/analysis/FoodGroupAnalysis.jsx';
-import DietDiversity from './pages/analysis/DietDiversity.jsx';
 import Projects from './pages/projects/Projects.jsx';
 import ProjectDetail from './pages/projects/ProjectDetail.jsx';
 import Participants from './pages/participants/Participants.jsx';
@@ -91,7 +90,7 @@ export default function App() {
         />
         <Route
           path="analysis/diversity"
-          element={<ProtectedRoute roles={ALL_STAFF}><DietDiversity /></ProtectedRoute>}
+          element={<Navigate to="/analysis/food-groups" replace />}
         />
         <Route
           path="reports"
@@ -113,8 +112,14 @@ export default function App() {
         <Route path="food-entry" element={<FoodEntry />} />
         <Route path="food-entry/:recallId" element={<FoodEntry />} />
         <Route path="import" element={<BulkImport />} />
-        <Route path="analysis/nutrients" element={<NutrientAnalysis />} />
-        <Route path="exports" element={<Exports />} />
+        <Route
+          path="analysis/nutrients"
+          element={<ProtectedRoute roles={ALL_STAFF}><NutrientAnalysis /></ProtectedRoute>}
+        />
+        <Route
+          path="exports"
+          element={<ProtectedRoute roles={ALL_STAFF}><Exports /></ProtectedRoute>}
+        />
       </Route>
 
       <Route

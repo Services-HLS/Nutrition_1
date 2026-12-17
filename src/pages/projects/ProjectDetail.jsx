@@ -23,7 +23,10 @@ import {
   Typography,
 } from '@mui/material';
 import ArchiveIcon from '@mui/icons-material/Archive';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import BackButton from '../../components/common/BackButton.jsx';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useData } from '../../context/DataContext.jsx';
@@ -46,9 +49,12 @@ export default function ProjectDetail() {
   const [teamDialog, setTeamDialog] = useState(false);
   const [assignedUsers, setAssignedUsers] = useState([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [recalcOpen, setRecalcOpen] = useState(false);
+  const [includeCompleted, setIncludeCompleted] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const canManage = can(role, 'manage_projects');
+  const canRecalc = canManage || can(role, 'manage_versions');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,6 +93,38 @@ export default function ProjectDetail() {
         .filter(Boolean),
     [project, users]
   );
+
+  const flaggedParticipants = useMemo(
+    () =>
+      participants.filter((p) => p.flaggedAfterVersionChange || p.needsRecalculation).length,
+    [participants]
+  );
+  const flaggedRecalls = useMemo(
+    () => recalls.filter((r) => r.needsRecalculation).length,
+    [recalls]
+  );
+
+  const runProjectRecalculation = async () => {
+    setSaving(true);
+    const res = await api.recalculateWithHistory({
+      projectId: id,
+      includeCompleted,
+      note: `Project manager recalculation for ${id}`,
+    });
+    setSaving(false);
+    if (res.error) {
+      enqueueSnackbar(res.error.message || 'Recalculation failed', { variant: 'error' });
+      return;
+    }
+    enqueueSnackbar(
+      res.data?.message ||
+        `Created ${res.data?.createdCount ?? 0} calculation snapshot(s)`,
+      { variant: 'success' }
+    );
+    setRecalcOpen(false);
+    if (typeof refresh === 'function') await refresh();
+    await load();
+  };
 
   const saveTeam = async () => {
     setSaving(true);
@@ -138,9 +176,7 @@ export default function ProjectDetail() {
   return (
     <Box>
       <Stack direction="row" spacing={1} alignItems="center" mb={2}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/projects')}>
-          Projects
-        </Button>
+        <BackButton fallback="/projects" label="Back" />
       </Stack>
 
       <Stack
@@ -214,6 +250,17 @@ export default function ProjectDetail() {
           >
             Reports
           </Button>
+          {canRecalc && (
+            <Button
+              variant="contained"
+              color="secondary"
+              startIcon={<RefreshIcon />}
+              onClick={() => setRecalcOpen(true)}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
+              Recalculate
+            </Button>
+          )}
           {canManage && project.status !== 'archived' && (
             <Button
               color="warning"
@@ -226,6 +273,14 @@ export default function ProjectDetail() {
           )}
         </Stack>
       </Stack>
+
+      {(flaggedParticipants > 0 || flaggedRecalls > 0) && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Master reference data may have changed. {flaggedParticipants} participant(s) and{' '}
+          {flaggedRecalls} recall(s) are flagged. Decide whether recalculation is needed (completed
+          results are never overwritten unless you explicitly include them).
+        </Alert>
+      )}
 
       <Stack spacing={3}>
         <Box>
@@ -354,6 +409,9 @@ export default function ProjectDetail() {
               color="warning"
               label={`Draft: ${recalls.filter((r) => r.status === 'draft').length}`}
             />
+            {flaggedRecalls > 0 && (
+              <Chip color="error" label={`Needs recalculation: ${flaggedRecalls}`} />
+            )}
           </Stack>
         </Box>
       </Stack>
@@ -390,7 +448,7 @@ export default function ProjectDetail() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={archiveOpen} onClose={() => setArchiveOpen(false)}>
+      <Dialog open={archiveOpen} onClose={() => setArchiveOpen(false)} maxWidth="xs" fullWidth>
         <DialogTitle>Archive project?</DialogTitle>
         <DialogContent>
           <Typography>
@@ -401,6 +459,33 @@ export default function ProjectDetail() {
           <Button onClick={() => setArchiveOpen(false)}>Cancel</Button>
           <Button variant="contained" color="warning" onClick={archiveProject} disabled={saving}>
             Archive
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={recalcOpen} onClose={() => !saving && setRecalcOpen(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Recalculate project results?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Reference-data changes do not overwrite completed results automatically. Explicit
+            recalculation creates new calculation snapshots and retains prior history.
+          </Typography>
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={includeCompleted}
+                onChange={(e) => setIncludeCompleted(e.target.checked)}
+              />
+            }
+            label="Also create new calculation versions for completed recalls"
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setRecalcOpen(false)} disabled={saving}>
+            Cancel
+          </Button>
+          <Button variant="contained" onClick={runProjectRecalculation} disabled={saving}>
+            {saving ? 'Working…' : 'Run recalculation'}
           </Button>
         </DialogActions>
       </Dialog>

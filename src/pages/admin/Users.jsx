@@ -32,6 +32,8 @@ import { useData } from '../../context/DataContext.jsx';
 import * as api from '../../services/api.js';
 import { can, ROLES } from '../../utils/permissions.js';
 import { formatDate } from '../../utils/formatters.js';
+import BackButton from '../../components/common/BackButton.jsx';
+
 
 const EMPTY_FORM = {
   name: '',
@@ -156,6 +158,9 @@ export default function Users() {
 
   return (
     <Box>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+        <BackButton fallback="/dashboard" />
+      </Stack>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         justifyContent="space-between"

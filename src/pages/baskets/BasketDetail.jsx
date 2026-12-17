@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import BackButton from '../../components/common/BackButton.jsx';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -201,9 +201,7 @@ export default function BasketDetail() {
   return (
     <Box>
       <Stack direction="row" spacing={1} alignItems="center" mb={2}>
-        <Button startIcon={<ArrowBackIcon />} onClick={() => navigate('/baskets')}>
-          Baskets
-        </Button>
+        <BackButton fallback="/baskets" label="Back" />
       </Stack>
 
       <Stack spacing={1} mb={3}>

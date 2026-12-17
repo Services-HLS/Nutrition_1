@@ -407,7 +407,60 @@ export async function createRecall(payload) {
 
 export async function updateRecall(recallId, patch) {
   await artificialDelay();
-  return updateItem('recalls', 'recallId', recallId, patch, 'update_recall');
+  const completing =
+    patch && (patch.status === 'complete' || patch.status === 'reviewed');
+  if (!completing) {
+    return updateItem('recalls', 'recallId', recallId, patch, 'update_recall');
+  }
+
+  // BRD CR-04 / Scope §2 — persist computed results when a recall is finalized.
+  return mutate((state) => {
+    const idx = (state.recalls || []).findIndex((r) => r.recallId === recallId);
+    if (idx < 0) return fail('Recall not found', 'NOT_FOUND');
+    const user = getCurrentUserFromState(state);
+    const mealOrder = state.settings?.app?.defaultMealOrder || [
+      'Breakfast',
+      'Lunch',
+      'Snack',
+      'Dinner',
+    ];
+    const referenceVersion = state.meta?.referenceVersion || SOURCE_VERSION;
+    if (!Array.isArray(state.calculationHistory)) state.calculationHistory = [];
+
+    const recall = { ...state.recalls[idx], ...patch };
+    const summary = stampCalculation(
+      calculateRecallSummary(
+        recall,
+        state.foodEntries,
+        state.foods,
+        state.nutrients,
+        mealOrder
+      ),
+      referenceVersion
+    );
+    const snapshot = createCalculationSnapshot({
+      scopeType: 'recall',
+      scopeId: recallId,
+      result: summary,
+      referenceVersion,
+      triggeredBy: user?.id || null,
+      note: 'Snapshot on recall completion',
+    });
+    state.calculationHistory.unshift(snapshot);
+    recall.latestCalculation = snapshot;
+    recall.referenceVersionUsed = referenceVersion;
+    recall.needsRecalculation = false;
+    recall.lastRecalculatedAt = snapshot.calculatedAt;
+    state.recalls[idx] = recall;
+    pushAudit(state, {
+      userId: user?.id,
+      action: 'complete_recall_with_snapshot',
+      entityType: 'recall',
+      entityId: recallId,
+      details: `Marked ${patch.status}; stored calculation ${snapshot.calculationId}`,
+    });
+    return ok(recall);
+  });
 }
 
 export async function deleteRecall(recallId) {

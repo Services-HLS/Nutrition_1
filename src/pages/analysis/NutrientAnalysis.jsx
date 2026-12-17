@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert,
   Autocomplete,
@@ -12,8 +12,6 @@ import {
   Paper,
   Select,
   Stack,
-  Tab,
-  Tabs,
   Table,
   TableBody,
   TableCell,
@@ -47,6 +45,7 @@ import {
 import PageHeader from '../../components/common/PageHeader';
 import { exportToCSV } from '../../services/importExport';
 import DownloadIcon from '@mui/icons-material/Download';
+import AnalysisTabs, { buildAnalysisQuery } from './AnalysisTabs';
 
 const CHART_COLORS = ['#0D3B66', '#1B9AAA', '#3D7EA6', '#5BA3B8', '#8BB8C9', '#F4A261', '#2A9D8F', '#E76F51'];
 const DEFAULT_CODES = ['ENERC', 'PROTCNT', 'FAT', 'CHOCDF', 'FIBTG', 'CA', 'FE', 'VITC'];
@@ -55,6 +54,7 @@ const MEALS = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
 export default function NutrientAnalysis() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const {
     projects = [],
     participants = [],
@@ -68,13 +68,17 @@ export default function NutrientAnalysis() {
 
   const mealOrder = settings?.app?.defaultMealOrder || ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
 
-  const [projectId, setProjectId] = useState(projects[0]?.id || 'individual');
-  const [participantId, setParticipantId] = useState('all');
-  const [recallId, setRecallId] = useState('all');
-  const [meal, setMeal] = useState('all');
+  const [projectId, setProjectId] = useState(
+    () => searchParams.get('projectId') || projects[0]?.id || 'individual'
+  );
+  const [participantId, setParticipantId] = useState(() => searchParams.get('participantId') || 'all');
+  const [recallId, setRecallId] = useState(() => searchParams.get('recallId') || 'all');
+  const [meal, setMeal] = useState(() => searchParams.get('meal') || 'all');
   const [selectedNutrients, setSelectedNutrients] = useState(() =>
     nutrients.filter((n) => DEFAULT_CODES.includes(n.code))
   );
+
+  const filterParams = buildAnalysisQuery({ projectId, participantId, recallId, meal });
 
   const filteredParticipants = useMemo(
     () =>
@@ -95,7 +99,10 @@ export default function NutrientAnalysis() {
   );
 
   const scopedEntries = useMemo(
-    () => (meal === 'all' ? foodEntries : foodEntries.filter((e) => e.meal === meal)),
+    () =>
+      meal === 'all' || meal === 'Full day'
+        ? foodEntries
+        : foodEntries.filter((e) => e.meal === meal),
     [foodEntries, meal]
   );
 
@@ -219,25 +226,20 @@ export default function NutrientAnalysis() {
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
       <PageHeader
-        title="Nutrient Analysis"
-        subtitle="Filter by project, participant, recall, and meal or nutrient, then export the result"
+        title="Nutrient analysis"
+        subtitle="Apply four-layer filters, review calculated nutrients, then export. Custom research Excel and adequacy live under Custom reports / Exports."
+        backFallback="/dashboard"
       />
 
-      <Tabs
-        value="nutrients"
-        variant="scrollable"
-        allowScrollButtonsMobile
-        sx={{ mb: 2, maxWidth: '100%' }}
-      >
-        <Tab label="Nutrients" value="nutrients" />
-        <Tab label="Food groups" value="groups" component={RouterLink} to="/analysis/food-groups" />
-        <Tab label="Diversity" value="diversity" component={RouterLink} to="/analysis/diversity" />
-        <Tab label="Exports" value="exports" component={RouterLink} to="/exports" />
-      </Tabs>
+      <AnalysisTabs filterParams={filterParams} />
 
       <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, mb: 2 }}>
-        <Typography variant="subtitle2" sx={{ mb: 1.25, color: 'primary.dark' }}>
+        <Typography variant="subtitle2" sx={{ mb: 0.5, color: 'primary.dark' }}>
           Four-layer filters
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+          1 Project → 2 Participant → 3 Recall → 4 Meal. Set these first, then export the analysed
+          result for the same scope.
         </Typography>
         <Stack
           className="gi-toolbar"
@@ -262,7 +264,7 @@ export default function NutrientAnalysis() {
                 setRecallId('all');
               }}
             >
-              <MenuItem value="individual">Individual (no project)</MenuItem>
+              <MenuItem value="individual">None</MenuItem>
               {projects.map((p) => (
                 <MenuItem key={p.id} value={p.id}>
                   {p.name}
@@ -342,7 +344,7 @@ export default function NutrientAnalysis() {
             value={selectedNutrients}
             onChange={(_, v) => setSelectedNutrients(v)}
             getOptionLabel={(o) => `${o.shortName} (${o.code})`}
-            renderInput={(params) => <TextField {...params} label="4 · Nutrients" />}
+            renderInput={(params) => <TextField {...params} label="Nutrients to show" />}
             renderTags={(value, getTagProps) =>
               value.map((option, index) => (
                 <Chip
@@ -383,20 +385,28 @@ export default function NutrientAnalysis() {
               exportToCSV(rows, `analysis_${projectId}_${participantId}_${recallId}.csv`);
             }}
           >
-            Export filtered analysis
+            Export filtered analysis (CSV)
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const params = new URLSearchParams(filterParams);
+              params.set('class', 'analysed_results');
+              params.set('dataset', 'nutrientSummaries');
+              params.set('from', 'analysis');
+              navigate(`/exports?${params.toString()}`);
+            }}
+          >
+            Continue to Exports
           </Button>
           <Button
             variant="outlined"
             onClick={() => {
-              const params = new URLSearchParams();
-              if (projectId && projectId !== 'individual') params.set('projectId', projectId);
-              if (participantId !== 'all') params.set('participantId', participantId);
-              if (recallId !== 'all') params.set('recallId', recallId);
-              if (meal !== 'all') params.set('meal', meal);
-              navigate(`/exports?${params.toString()}`);
+              const params = new URLSearchParams(filterParams);
+              navigate(`/reports?${params.toString()}`);
             }}
           >
-            Continue to export
+            Open custom reports
           </Button>
         </Stack>
       </Paper>
